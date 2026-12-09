@@ -116,3 +116,11 @@ Sugerencia de orden si confirma que sigue siendo personal y offline:
 - Dashboard: `strengthByExercise`, `e1rm`, `svgLine`, `drawLift`, `drawBody`, `saveBody`
 - Datos: `openDB`, `saveLog`, `getLogs`, `allRecords`, `exportBackup`, `importBackup`
 - Catálogo: `mergeExtras` (calistenia), `mergeEquiv` (28 fichas), `mergeCircuitMoves`, `EQUIP_MAP`, `ICON_SVG`
+
+## 10. Tests (fase 1)
+
+Playwright en `tests/`: carga sin errores, registrar series (y que el 2.º guardado del día reemplaza), guardado vacío, cardio, cuerpo, adherencia, timer, export → import en instalación limpia, import de respaldo `schema:1` (`tests/fixtures/`), y recarga offline con service worker.
+
+- `npm ci && npx playwright test` (proyectos `iphone-webkit` y `chromium`). Sin WebKit instalado: `npx playwright test --project=chromium`.
+- GitHub Actions (`.github/workflows/tests.yml`) corre ambos en cada PR y push a `main`.
+- La prueba offline se salta en WebKit (Playwright en Linux no da service workers fiables); confirmarla en el iPhone.
