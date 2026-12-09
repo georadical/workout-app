@@ -15,6 +15,7 @@ test('export then import into a fresh install restores logs and settings', async
   await card.locator('.setrow .w').first().fill('70');
   await card.locator('.setrow .r').first().fill('6');
   await card.locator('.ut[data-u="lb"]').click();            // per-exercise unit setting (__units__)
+  await expect(card.locator('.ut[data-u="lb"]')).toHaveClass(/on/); // panel re-rendered
   await card.locator('.setrow .w').first().fill('150');
   await card.locator('.setrow .r').first().fill('6');
   await card.locator('.save').click();

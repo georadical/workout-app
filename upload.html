@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recomp 4·D · servidor</title>
+<style>
+  body{font-family:-apple-system,system-ui,sans-serif;background:#0C1116;color:#E6EDF3;max-width:520px;margin:0 auto;padding:24px 18px}
+  h1{font-size:20px} p,label{color:#9AA7B2;font-size:14px;line-height:1.45}
+  input,button{width:100%;box-sizing:border-box;font-size:16px;border-radius:10px;padding:12px;margin:6px 0 14px}
+  input{background:#161D24;border:1px solid #2A333C;color:#E6EDF3}
+  button{background:#3BC9DB;color:#0C1116;border:0;font-weight:700}
+  button.ghost{background:#161D24;color:#E6EDF3;border:1px solid #2A333C}
+  #out{white-space:pre-wrap;font-size:14px;background:#161D24;border-radius:10px;padding:12px;min-height:20px}
+</style></head>
+<body>
+<h1>Recomp 4·D · copia en servidor</h1>
+<p>Sube aquí el respaldo que exportas desde la app (⚙ → Export backup). Se guarda en la base de datos del servidor. Subirlo dos veces no duplica nada.</p>
+<label>Token (variable SYNC_TOKEN de Railway)</label>
+<input id="token" type="password" autocomplete="off" autocapitalize="off">
+<label>Archivo de respaldo (.json)</label>
+<input id="file" type="file" accept="application/json,.json">
+<button id="up">Subir respaldo</button>
+<button id="st" class="ghost">Ver estado del servidor</button>
+<button id="dl" class="ghost">Descargar copia del servidor</button>
+<div id="out"></div>
+<script>
+const $=s=>document.querySelector(s), out=t=>$('#out').textContent=t;
+$('#token').value=localStorage.getItem('recompToken')||'';
+const tok=()=>{ const t=$('#token').value.trim(); localStorage.setItem('recompToken',t); return t; };
+async function call(p,opt={}){
+  const r=await fetch(p,{...opt,headers:{Authorization:'Bearer '+tok(),'Content-Type':'application/json'}});
+  if(r.status===401) throw new Error('Token incorrecto.');
+  if(r.status===503) throw new Error('El servidor no tiene SYNC_TOKEN configurado.');
+  if(!r.ok) throw new Error('Error '+r.status+': '+(await r.text()));
+  return r;
+}
+$('#up').onclick=async()=>{
+  const f=$('#file').files[0]; if(!f) return out('Elige el archivo primero.');
+  try{
+    const r=await (await call('/api/import',{method:'POST',body:await f.text()})).json();
+    out(`Listo: ${r.applied} registros guardados, ${r.skipped} ya estaban más nuevos, ${r.invalid} inválidos.`);
+  }catch(e){ out(e.message); }
+};
+$('#st').onclick=async()=>{
+  try{ const s=await (await call('/api/stats')).json(); out(`Registros en el servidor: ${s.records}\nÚltimo cambio: ${s.lastUpdate||'—'}`); }
+  catch(e){ out(e.message); }
+};
+$('#dl').onclick=async()=>{
+  try{
+    const blob=await (await call('/api/export')).blob();
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='recomp-backup-server-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+  }catch(e){ out(e.message); }
+};
+</script>
+</body></html>
