@@ -4,18 +4,18 @@ Lee esto completo antes de tocar código. Viene de una sesión larga de chat don
 
 ## 1. Qué es
 
-App personal de entrenamiento para **un solo usuario (Jorge)**, usada en **Safari de iPhone**, pensada para funcionar **offline**. Combina guía de rutina, registro de series, timers, circuitos de cardio, seguimiento de adherencia y progreso, y repaso de vocabulario en inglés durante los descansos.
+App personal de entrenamiento para **un solo usuario (Jorge)**, usada en **Safari de iPhone**, pensada para funcionar **offline**. Combina guía de rutina, registro de series, timers, circuitos de cardio, y seguimiento de adherencia y progreso.
 
-Jorge se comunica en español y quiere respuestas directas y concisas. La interfaz de la app está en inglés (en-AU); el vocabulario es inglés → español.
+Jorge se comunica en español y quiere respuestas directas y concisas. La interfaz de la app está en inglés (en-AU).
 
 ## 2. Archivos que recibes
 
 | Archivo | Qué es |
 |---|---|
 | `workout.html` | La app completa (1.369 líneas, ~128 KB). HTML + CSS + JS en un archivo. Es la fuente de verdad del comportamiento actual. |
-| `program.json` | Programa original: meta, zonas HR, 23 ejercicios, grupos, sesiones A–D, fases M1–M3, vocabulario C1. Está embebido en el HTML como `const PROGRAM`. |
+| `program.json` | Programa original: meta, zonas HR, 23 ejercicios, grupos, sesiones A–D, fases M1–M3 (el vocabulario C1 se eliminó del HTML). Está embebido en el HTML como `const PROGRAM`. |
 | `specs/equivalences-v2.json` | Catálogo de equivalencias: `baseType`, `equivalents`, `newExercises` (28 fichas). Embebido como `const EQUIV`. |
-| `specs/swap-and-add-exercises.md` | Spec funcional validada por Jorge (reglas RN1–RN12, Gherkin). |
+| `specs/swap-and-add-exercises.md` | Spec funcional validada por Jorge (reglas RN1–RN12, Gherkin). La parte de swap ya no aplica. |
 | `specs/equivalence-catalog.md` | Razonamiento del catálogo por patrón de movimiento. |
 | `specs/use-cases.md` | Los 46 casos de uso en 11 áreas. Úsalo como checklist de regresión. |
 | `gym-timer.html` | Primer prototipo del timer. Obsoleto; solo referencia. |
@@ -57,12 +57,11 @@ Formato de respaldo exportado: `{app:'recomp4d', schema:1, exportedAt, cycle, lo
 - Videos de técnica = enlaces `<a target="_blank">` a búsquedas de YouTube. No usar `window.open` (iOS lo bloquea).
 - **Guardar:** nunca se guarda una serie vacía ni una sesión en blanco.
 - **Unidades:** toggle kg/lb por ejercicio, guardado con cada registro. No se convierte entre unidades.
-- **Swap:** solo alternativas equivalentes por patrón de movimiento, máximo 3, solo barra/mancuerna/peso corporal. Nunca puede duplicar un ejercicio ya presente ese día. Conserva la prescripción del slot.
+- **Swap:** eliminado de la interfaz (dic 2026, pedido de Jorge). `__swaps__` y `effEx` se siguen leyendo para no romper registros ya hechos; no se crean swaps nuevos.
 - **Agregar ejercicio:** va al final, híbrido (sugerencias equivalentes + "ver todos los grupos"), prescripción por defecto según fase × compuesto/aislamiento, se puede eliminar, **no cuenta en la adherencia**. Al volver otro día siempre se ven los 6 base.
 - **Adherencia de fuerza:** % del plan ejecutado por día (ejercicios registrados ÷ prescritos), sesión inferida automáticamente de las claves. Solo lectura.
 - **Cardio:** tracker aparte, por minutos. No infla la adherencia de fuerza.
 - **Circuitos:** Prepare · Work · Rest · Rounds · Round rest. Jorge pidió quitar sets, set rest y cooldown. Botón para reiniciar el descanso, y "Finalizar" que registra solo los minutos hechos.
-- **Vocabulario:** aparece en fases de descanso y preparación del timer, nunca durante el trabajo.
 - **Respaldo:** export por hoja de compartir de iOS (Web Share API con archivo) con descarga como alternativa. No existe forma de subir directo a Google Drive desde una web.
 
 ## 6. Defectos y huecos conocidos
@@ -101,7 +100,7 @@ Sugerencia de orden si confirma que sigue siendo personal y offline:
 
 1. Repo git con `workout.html` tal cual como línea base.
 2. Tests de navegador (Playwright, WebKit) que cubran los 46 casos de uso **antes** de refactorizar.
-3. Separar en módulos con build a un solo archivo: datos (`program.json`, equivalencias, circuitos, vocabulario) fuera del código; storage, timer, render, dashboard por separado.
+3. Separar en módulos con build a un solo archivo: datos (`program.json`, equivalencias, circuitos) fuera del código; storage, timer, render, dashboard por separado.
 4. PWA: manifest + service worker, origen estable.
 5. Arreglar la sección 6 empezando por 1, 2 y 3 (pérdida o distorsión de datos).
 6. Tracking por semana (W1–W4) del mesociclo: Jorge lo vio como siguiente paso y quedó pendiente.
@@ -110,7 +109,7 @@ Sugerencia de orden si confirma que sigue siendo personal y offline:
 
 - Render: `renderPhases`, `renderTabs`, `renderContent`, `cardHtml`
 - Registro: `toggleLog`, `buildLog`, `saveSets`, `loadLast`, `recKey`, `exType`
-- Swap / agregar: `effEx`, `swapOptionsFor`, `effectiveIdsExcept`, `toggleSwap`, `addExercise`, `makeAdded`, `defaultRx`, `removeAdd`
+- Agregar: `effEx` (solo lectura de swaps antiguos), `effectiveIdsExcept`, `addExercise`, `makeAdded`, `defaultRx`, `removeAdd`
 - Timer: `TC`, `buildQueue`, `startPhase`, `loop`, `finish`, `tStart`, `tPause`, `tReset`, `tHideCfg`, `openTimerRest`
 - Circuitos: `CIRCUIT_MOVES`, `CIRCUITS`, `CIRCUIT_CATS`, `selectCircuit`, `saveCircuit`, `restartRest`, `endCircuitNow`, `logCircuitCardio`
 - Adherencia: `computeDayPct`, `computeCardioDay`, `renderGrid`, `showHabit`
