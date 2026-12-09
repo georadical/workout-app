@@ -9,7 +9,8 @@ module.exports = defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: 'http://localhost:4173', trace: 'off' },
-  webServer: { command: 'node tests/serve.js', url: 'http://localhost:4173/workout.html', reuseExistingServer: !process.env.CI },
+  // The real server (server/server.js) with a throwaway database.
+  webServer: { command: 'node server/server.js', env: { PORT: '4173', DATA_DIR: 'test-results/.data', SYNC_TOKEN: 'e2e-token' }, url: 'http://localhost:4173/workout.html', reuseExistingServer: !process.env.CI },
   projects: [
     { name: 'iphone-webkit', use: { ...devices['iPhone 15'] } },
     { name: 'chromium', use: { ...devices['Pixel 7'] } },

@@ -4,8 +4,8 @@
   "exportedAt": "2026-11-01T08:00:00.000Z",
   "cycle": "2026-Q4",
   "logs": [
-    { "id": "2026-Q4:M1:A:bench:2026-10-30", "key": "2026-Q4:M1:A:bench", "date": "2026-10-30", "ts": 1761811200000, "type": "weight", "unit": "kg", "sets": [{ "w": 60, "r": 8 }, { "w": 60, "r": 8 }] },
-    { "id": "cardio:2026-Q4:M1:A:2026-10-30", "key": "cardio:2026-Q4:M1:A", "date": "2026-10-30", "ts": 1761811300000, "kind": "cardio", "fields": { "min": 30, "modality": "bike" } },
-    { "id": "body:2026-10-30", "key": "body", "date": "2026-10-30", "ts": 1761811400000, "kind": "body", "bwUnit": "kg", "m": { "bw": 84, "waist": 92 } }
+    { "id": "2026-Q4:M1:A:bench:2026-10-30", "key": "2026-Q4:M1:A:bench", "date": "2026-10-30", "ts": 1793347200000, "type": "weight", "unit": "kg", "sets": [{ "w": 60, "r": 8 }, { "w": 60, "r": 8 }] },
+    { "id": "cardio:2026-Q4:M1:A:2026-10-30", "key": "cardio:2026-Q4:M1:A", "date": "2026-10-30", "ts": 1793347300000, "kind": "cardio", "fields": { "min": 30, "modality": "bike" } },
+    { "id": "body:2026-10-30", "key": "body", "date": "2026-10-30", "ts": 1793347400000, "kind": "body", "bwUnit": "kg", "m": { "bw": 84, "waist": 92 } }
   ]
 }

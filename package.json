@@ -1,9 +1,12 @@
 {
   "name": "recomp4d",
   "private": true,
+  "engines": { "node": ">=22.13" },
   "scripts": {
-    "test": "playwright test",
-    "serve": "node tests/serve.js"
+    "start": "node server/server.js",
+    "test": "node --test server/test/*.test.js && playwright test",
+    "test:server": "node --test server/test/*.test.js",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0"

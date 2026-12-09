@@ -124,3 +124,21 @@ Playwright en `tests/`: carga sin errores, registrar series (y que el 2.º guard
 - `npm ci && npx playwright test` (proyectos `iphone-webkit` y `chromium`). Sin WebKit instalado: `npx playwright test --project=chromium`.
 - GitHub Actions (`.github/workflows/tests.yml`) corre ambos en cada PR y push a `main`.
 - La prueba offline se salta en WebKit (Playwright en Linux no da service workers fiables); confirmarla en el iPhone.
+
+## 11. Servidor (fase 2)
+
+`server/server.js` (Node ≥ 22.13, sin dependencias: `node:http` + `node:sqlite`) reemplaza a Caddy. Sirve solo una lista fija de archivos de la app y una API:
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/health` | Sin token. `{ok, sync}` |
+| `POST /api/import` | Respaldo `schema:1` completo → upsert |
+| `GET /api/changes?since=N` / `POST /api/changes {records}` | Feed por cursor `seq` y subida por lotes (para la fase 3) |
+| `GET /api/export` | Todo en formato respaldo `schema:1` |
+| `GET /api/stats` | Conteo y último cambio |
+
+- Auth: `Authorization: Bearer $SYNC_TOKEN`. Sin `SYNC_TOKEN` la API responde 503 y la app se sirve igual.
+- Datos: `DATA_DIR` o el volumen de Railway (`RAILWAY_VOLUME_MOUNT_PATH`), archivo `recomp.db`. Tabla `records(id, key, updated_at, seq, data JSON)`: el mismo registro que en IndexedDB.
+- Conflictos: gana la última escritura por `id`, según `updatedAt` del registro (o `ts`). Una copia más vieja no pisa una más nueva.
+- `upload.html`: subir respaldo / ver estado / descargar copia del servidor, sin tocar `workout.html`.
+- Tests: `npm run test:server` (node:test) y los de Playwright ya corren contra este servidor. CI construye la imagen Docker y prueba que los datos sobreviven a un reinicio con volumen.

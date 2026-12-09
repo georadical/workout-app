@@ -14,6 +14,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
+      - run: node --test server/test/*.test.js
       - run: npx playwright test
         env:
           CI: true
@@ -23,3 +24,19 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t recomp4d .
+      - name: Smoke test the image (app + API + data on a volume)
+        run: |
+          docker run -d --name app -p 8080:8080 -e SYNC_TOKEN=ci -e DATA_DIR=/data -v recomp-data:/data recomp4d
+          for i in $(seq 1 20); do curl -fs localhost:8080/api/health && break; sleep 1; done
+          curl -fs localhost:8080/workout.html > /dev/null
+          curl -fs -X POST -H 'Authorization: Bearer ci' --data-binary @tests/fixtures/backup-schema1.json localhost:8080/api/import
+          docker restart app
+          for i in $(seq 1 20); do curl -fs localhost:8080/api/health && break; sleep 1; done
+          test "$(curl -fs -H 'Authorization: Bearer ci' localhost:8080/api/stats | grep -o '"records":[0-9]*')" = '"records":3'
+          docker logs app
