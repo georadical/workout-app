@@ -1,0 +1,8 @@
+:{$PORT:8080} {
+	root * /srv
+	encode gzip
+	# HTML and the service worker must always be revalidated so updates reach the phone.
+	@fresh path / /index.html /workout.html /sw.js /manifest.webmanifest
+	header @fresh Cache-Control "no-cache"
+	file_server
+}

@@ -1,0 +1,119 @@
+# Recomp 4·D — Relay para Claude Code
+
+Lee esto completo antes de tocar código. Viene de una sesión larga de chat donde la app se construyó de forma incremental dentro de un solo archivo HTML. El objetivo ahora es llevarla a un proyecto serio sin perder nada de lo decidido.
+
+## 1. Qué es
+
+App personal de entrenamiento para **un solo usuario (Jorge)**, usada en **Safari de iPhone**, pensada para funcionar **offline**. Combina guía de rutina, registro de series, timers, circuitos de cardio, seguimiento de adherencia y progreso, y repaso de vocabulario en inglés durante los descansos.
+
+Jorge se comunica en español y quiere respuestas directas y concisas. La interfaz de la app está en inglés (en-AU); el vocabulario es inglés → español.
+
+## 2. Archivos que recibes
+
+| Archivo | Qué es |
+|---|---|
+| `workout.html` | La app completa (1.369 líneas, ~128 KB). HTML + CSS + JS en un archivo. Es la fuente de verdad del comportamiento actual. |
+| `program.json` | Programa original: meta, zonas HR, 23 ejercicios, grupos, sesiones A–D, fases M1–M3, vocabulario C1. Está embebido en el HTML como `const PROGRAM`. |
+| `specs/equivalences-v2.json` | Catálogo de equivalencias: `baseType`, `equivalents`, `newExercises` (28 fichas). Embebido como `const EQUIV`. |
+| `specs/swap-and-add-exercises.md` | Spec funcional validada por Jorge (reglas RN1–RN12, Gherkin). |
+| `specs/equivalence-catalog.md` | Razonamiento del catálogo por patrón de movimiento. |
+| `specs/use-cases.md` | Los 46 casos de uso en 11 áreas. Úsalo como checklist de regresión. |
+| `gym-timer.html` | Primer prototipo del timer. Obsoleto; solo referencia. |
+
+## 3. Estado real de verificación (importante)
+
+**Nada de esto se probó en un navegador real desde la sesión que lo construyó.** Las únicas comprobaciones fueron `node --check` sobre el JS extraído y simulaciones de lógica aislada. Jorge sí lo probó a mano en PC y iPhone y confirmó que funcionan: timer, pestaña Circuit, scroll del panel de circuito. El resto de los 46 casos de uso no tiene confirmación.
+
+El archivo se editó con reemplazos de texto sucesivos, y eso ya rompió cosas una vez: una edición borró la etiqueta de apertura de `#cfgRest` y tumbó todo el timer (`tHideCfg` lanzaba TypeError). Asume que puede haber más daños de ese tipo. **Primer trabajo: cargar la app en un navegador real y recorrer `specs/use-cases.md`.**
+
+## 4. Modelo de datos
+
+IndexedDB: base `recompLog`, versión `1`, store `logs` (keyPath `id`, índice `byKey` sobre `key`). Hay un `Map` en memoria como respaldo cuando IndexedDB no está disponible.
+
+Tipos de registro, todos en el mismo store:
+
+| Tipo | `key` | `id` | Campos |
+|---|---|---|---|
+| Fuerza | `{ciclo}:{fase}:{sesión}:{exId}` | `key:{fecha}` | `type` (`weight`/`amrap`/`time`), `sets[]` (`{w,r}`, `{r}` o `{sec}`), `unit` (kg/lb, solo weight), `date`, `ts` |
+| Ejercicio agregado | `add:` + lo anterior | `key:{fecha}` | igual que fuerza |
+| Cardio manual | `cardio:{ciclo}:{fase}:{sesión}` | `key:{fecha}` | `fields` (`min`, `km`, `vmax`, `avgHr`, `peakHr`, `modality`) |
+| Cardio de circuito | `cardio:circuit:{ciclo}:{fase}:{sesión}` | `key:{fecha}` | `fields` (`min`, `modality` = nombre del circuito) |
+| Cuerpo | `body` | `body:{fecha}` | `m` (`bw`, `waist`, `chest`, `hips`, `arm`, `thigh`), `bwUnit` |
+| Ajustes | `__settings__`, `__swaps__`, `__adds__`, `__units__`, `__bwunit__`, `__timers__`, `__circuits__` | igual que key | `map` o valor suelto |
+
+- `ciclo` es una etiqueta de trimestre editable (por defecto `AAAA-Qn`), para que M1–M3 de un trimestre no se mezclen con los del siguiente.
+- La fecha es **local** (`localDS`), no UTC: Jorge vive en Queensland y UTC corría los entrenamientos de madrugada al día anterior.
+- Swaps y agregados se guardan con clave `{fecha}:{fase}:{sesión}`, así que se reinician solos al día siguiente.
+
+Formato de respaldo exportado: `{app:'recomp4d', schema:1, exportedAt, cycle, logs:[...]}`.
+
+**Jorge puede tener datos reales en su iPhone.** Cualquier cambio de esquema necesita migración en `onupgradeneeded`, y el import debe seguir aceptando respaldos `schema:1`.
+
+## 5. Decisiones tomadas por Jorge (no reabrir sin preguntarle)
+
+- Un archivo, offline, sin dependencias externas en runtime.
+- No usar los GIF del repo `hasaneyldrm/exercises-dataset`: son © Gym visual y exigen licencia propia.
+- Íconos SVG **por equipamiento** (barra, mancuerna, kettlebell, máquina, peso corporal, cardio), no ilustraciones del movimiento.
+- Videos de técnica = enlaces `<a target="_blank">` a búsquedas de YouTube. No usar `window.open` (iOS lo bloquea).
+- **Guardar:** nunca se guarda una serie vacía ni una sesión en blanco.
+- **Unidades:** toggle kg/lb por ejercicio, guardado con cada registro. No se convierte entre unidades.
+- **Swap:** solo alternativas equivalentes por patrón de movimiento, máximo 3, solo barra/mancuerna/peso corporal. Nunca puede duplicar un ejercicio ya presente ese día. Conserva la prescripción del slot.
+- **Agregar ejercicio:** va al final, híbrido (sugerencias equivalentes + "ver todos los grupos"), prescripción por defecto según fase × compuesto/aislamiento, se puede eliminar, **no cuenta en la adherencia**. Al volver otro día siempre se ven los 6 base.
+- **Adherencia de fuerza:** % del plan ejecutado por día (ejercicios registrados ÷ prescritos), sesión inferida automáticamente de las claves. Solo lectura.
+- **Cardio:** tracker aparte, por minutos. No infla la adherencia de fuerza.
+- **Circuitos:** Prepare · Work · Rest · Rounds · Round rest. Jorge pidió quitar sets, set rest y cooldown. Botón para reiniciar el descanso, y "Finalizar" que registra solo los minutos hechos.
+- **Vocabulario:** aparece en fases de descanso y preparación del timer, nunca durante el trabajo.
+- **Respaldo:** export por hoja de compartir de iOS (Web Share API con archivo) con descarga como alternativa. No existe forma de subir directo a Google Drive desde una web.
+
+## 6. Defectos y huecos conocidos
+
+1. **El respaldo no incluye ajustes.** `exportBackup` filtra todo `id` que empiece por `__`, así que timers guardados, circuitos propios, unidades por ejercicio y swaps no viajan en el respaldo. Solo se restaura el ciclo.
+2. **El cardio del día toma el máximo, no la suma.** `computeCardioDay` se queda con el registro de más minutos; cardio manual + circuito el mismo día no se suman.
+3. **Un segundo circuito el mismo día sobrescribe el primero** (mismo `id` por sesión y fecha). Igual pasa con guardar dos veces un ejercicio el mismo día.
+4. **"Finalizar" cuenta el tiempo en pausa** como minutos de cardio (usa reloj de pared desde el inicio).
+5. **El selector del dashboard solo lista ejercicios base de peso.** Las alternativas hechas por swap o agregadas tienen datos pero no aparecen en el selector.
+6. **Las gráficas mezclan unidades** si Jorge cambia kg↔lb a mitad del historial de un ejercicio.
+7. **El modo Intervals conserva sets / set rest / cooldown**; el de circuito no. Inconsistencia a confirmar con Jorge.
+8. **No hay service worker ni manifest.** "Agregar a inicio" depende de dónde se sirva el archivo; ver punto 7.
+9. Código muerto probable: `logKey` (reemplazado por `recKey`), CSS `.ex-num`, claves de swap del esquema anterior.
+10. El e1RM (Epley) infla por encima de ~12 reps; sirve como tendencia, no como 1RM real.
+
+## 7. El problema de fondo: distribución y persistencia
+
+Esto no quedó resuelto y es lo que más pesa para "hacerlo en serio":
+
+- IndexedDB está atada al origen. Si la app se abre desde otra ruta o URL, no ve los datos anteriores.
+- Abierta como archivo local en iOS no hay un origen estable ni garantía de persistencia; Safari puede purgar almacenamiento de sitios sin uso.
+- Sin service worker, offline solo funciona mientras el archivo esté a mano.
+
+Lo que hay que verificar en el iPhone de Jorge antes de diseñar nada: comportamiento real de IndexedDB, Wake Lock y Web Share con archivos, tanto en Safari como en modo standalone.
+
+## 8. Propuesta de primera fase (recomendación, no decisión de Jorge)
+
+Qué significa "más en serio" no está definido. Pregúntale antes de elegir stack. Preguntas abiertas:
+
+- ¿Sigue siendo solo para él, o para más gente?
+- ¿Hosting en una URL fija (GitHub Pages / Netlify) o sigue siendo un archivo?
+- ¿Quiere sincronización entre dispositivos, o basta con respaldo manual?
+- ¿Mantener sets/cooldown en Intervals?
+
+Sugerencia de orden si confirma que sigue siendo personal y offline:
+
+1. Repo git con `workout.html` tal cual como línea base.
+2. Tests de navegador (Playwright, WebKit) que cubran los 46 casos de uso **antes** de refactorizar.
+3. Separar en módulos con build a un solo archivo: datos (`program.json`, equivalencias, circuitos, vocabulario) fuera del código; storage, timer, render, dashboard por separado.
+4. PWA: manifest + service worker, origen estable.
+5. Arreglar la sección 6 empezando por 1, 2 y 3 (pérdida o distorsión de datos).
+6. Tracking por semana (W1–W4) del mesociclo: Jorge lo vio como siguiente paso y quedó pendiente.
+
+## 9. Mapa rápido del código actual
+
+- Render: `renderPhases`, `renderTabs`, `renderContent`, `cardHtml`
+- Registro: `toggleLog`, `buildLog`, `saveSets`, `loadLast`, `recKey`, `exType`
+- Swap / agregar: `effEx`, `swapOptionsFor`, `effectiveIdsExcept`, `toggleSwap`, `addExercise`, `makeAdded`, `defaultRx`, `removeAdd`
+- Timer: `TC`, `buildQueue`, `startPhase`, `loop`, `finish`, `tStart`, `tPause`, `tReset`, `tHideCfg`, `openTimerRest`
+- Circuitos: `CIRCUIT_MOVES`, `CIRCUITS`, `CIRCUIT_CATS`, `selectCircuit`, `saveCircuit`, `restartRest`, `endCircuitNow`, `logCircuitCardio`
+- Adherencia: `computeDayPct`, `computeCardioDay`, `renderGrid`, `showHabit`
+- Dashboard: `strengthByExercise`, `e1rm`, `svgLine`, `drawLift`, `drawBody`, `saveBody`
+- Datos: `openDB`, `saveLog`, `getLogs`, `allRecords`, `exportBackup`, `importBackup`
+- Catálogo: `mergeExtras` (calistenia), `mergeEquiv` (28 fichas), `mergeCircuitMoves`, `EQUIP_MAP`, `ICON_SVG`
