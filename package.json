@@ -1,0 +1,11 @@
+{
+  "name": "recomp4d",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "serve": "node tests/serve.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
