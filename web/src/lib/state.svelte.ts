@@ -2,6 +2,7 @@
 // classic app, so both versions read and write the same data.
 import { P, type WorkItem } from './catalog';
 import { allRecords, saveLog, type Rec } from './db';
+import { sync } from './sync.svelte';
 import { defaultCycle, makeAdded, todayStr } from './logic';
 
 const SETTINGS_ID = '__settings__';
@@ -41,7 +42,8 @@ class AppState {
   }
   exUnit(id: string) { return this.units[id] || 'kg'; }
 
-  async load() {
+  /** Read settings from IndexedDB. `pick` also opens the session logged on the current date. */
+  async load(pick = true) {
     const all = await allRecords();
     const by = (id: string) => all.find((r) => r.id === id);
     const s = by(SETTINGS_ID); if (s?.cycle) this.cycle = s.cycle;
@@ -51,7 +53,7 @@ class AppState {
     const u = by('__units__'); if (u?.map) this.units = u.map;
     const b = by('__bwunit__'); if (b?.u) this.bwUnit = b.u;
     const t = by('__timers__'); if (t?.map) this.timers = t.map;
-    this.pickSessionFor(all);
+    if (pick || !this.sessionId) this.pickSessionFor(all);
   }
 
   /** Choose a date: if strength sets were logged that day, open that session, else none. */
@@ -69,7 +71,16 @@ class AppState {
     else this.sessionId = '';
   }
 
-  async save(rec: Rec) { await saveLog($state.snapshot(rec) as Rec); this.version++; }
+  /** Every local write: stamped so the newest copy wins, then queued for sync. */
+  async save(rec: Rec) {
+    const snap = $state.snapshot(rec) as Rec;
+    const now = Date.now();
+    // keep a stamp the caller just set (so ts === updatedAt); an old one copied from a stored record is replaced
+    const r = { ...snap, updatedAt: snap.updatedAt && now - snap.updatedAt < 5000 ? snap.updatedAt : now };
+    await saveLog(r);
+    this.version++;
+    sync.markDirty(r.id);
+  }
 
   setCycle(v: string) { this.cycle = v; return this.save({ id: SETTINGS_ID, key: SETTINGS_ID, cycle: v, ts: Date.now() }); }
   setUnit(id: string, u: string) { this.units[id] = u; return this.save({ id: '__units__', key: '__units__', map: this.units, ts: Date.now() }); }

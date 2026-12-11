@@ -2,6 +2,7 @@
 import { allRecords, saveLog } from './db';
 import { todayStr } from './logic';
 import { app } from './state.svelte';
+import { sync } from './sync.svelte';
 
 export async function exportBackup() {
   const all = (await allRecords()).filter((r) => r.id);
@@ -26,7 +27,7 @@ export async function importBackup(file: File): Promise<string> {
   try {
     const data = JSON.parse(await file.text());
     const logs = Array.isArray(data.logs) ? data.logs : [];
-    for (const rec of logs) if (rec && rec.id && rec.key) await saveLog(rec);
+    for (const rec of logs) if (rec && rec.id && rec.key) { await saveLog(rec); sync.markDirty(rec.id); }
     if (data.cycle) await app.setCycle(data.cycle);
     await app.load();
     app.version++;

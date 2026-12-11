@@ -190,3 +190,15 @@ Jorge pidió dejar el timer solo con **Rest** e **Intervals**: Circuit se parece
 - **HIIT:** en Intervals hay un preset "HIIT · 30s / 30s × 10" (sesión D). Si se corre sin tocar los valores y termina, guarda solo un registro de Cardio con modalidad `hiit` (minutos de trabajo + descanso, kcal estimadas con MET 8.0). Si se cambia cualquier valor, o se hace Reset antes del final, no guarda nada. La modalidad HIIT también aparece en la pestaña Cardio para anotarla a mano.
 - `classic.html` no se tocó: conserva sus 4 modos como respaldo.
 
+
+## 13. Sincronización automática (fase 3)
+
+`web/src/lib/sync.svelte.ts`. IndexedDB sigue siendo lo que lee la UI (offline primero); el servidor es la copia compartida.
+
+- Cada `app.save()` sella el registro con `updatedAt` y mete su `id` en una cola (`localStorage`). La cola se sube a `POST /api/changes` ~1 s después de guardar.
+- Bajada: `GET /api/changes?since=<cursor>`; se aplica un registro remoto solo si es más nuevo que el local (gana la última escritura por `id`, igual que en el servidor) y no hay una edición local pendiente de ese `id`. Si llegan cambios, se recargan los ajustes y la vista (`app.load(false)`, sin cambiar la sesión abierta).
+- Cuándo: al abrir la app, tras cada guardado, al volver la conexión (`online`), al volver a primer plano y cada 60 s con la app visible. iOS no tiene Background Sync: con la app cerrada no sincroniza.
+- Token: se pega una vez en ⚙ → *Sync with server* (queda en `localStorage`). La primera vez sube todos los registros locales. Estado visible en ⚙: *Synced ✓ hh:mm*, *Offline… N pending*, *Wrong token*.
+- Import de respaldo también encola lo importado.
+- No hay borrados de registros en la app (quitar una serie reescribe el registro), así que no hacen falta "tombstones". Si se agregan borrados, habrá que añadirlos.
+- Tests: `tests/sync.spec.js` (dos dispositivos, la edición más nueva gana, offline → se pone al día, token incorrecto).
