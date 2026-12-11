@@ -1,5 +1,5 @@
 // Program + exercise catalog, merged exactly like the classic app's boot
-// (mergeExtras, mergeEquiv, mergeCircuitMoves).
+// (mergeExtras, mergeEquiv).
 import programJson from './data/program.json';
 import equivJson from './data/equiv.json';
 import * as raw from './data/catalog-raw';
@@ -25,12 +25,8 @@ export const EQUIV = equivJson as unknown as {
   equivalents: Record<string, string[]>;
   newExercises: Record<string, Exercise>;
 };
-export const CIRCUIT_MOVES = raw.CIRCUIT_MOVES as Record<string, Exercise>;
-export const CIRCUITS = raw.CIRCUITS as Record<string, { exercises: string[]; defaults: CircuitCfg }>;
-export const CIRCUIT_CATS = raw.CIRCUIT_CATS as { name: string; ids: string[] }[];
 export const ICON_SVG = raw.ICON_SVG as Record<string, string>;
 const EQUIP_MAP = raw.EQUIP_MAP as Record<string, string>;
-export type CircuitCfg = { prep: number; work: number; rest: number; rounds: number; restRound: number };
 
 export function ytUrl(name: string) {
   return 'https://m.youtube.com/results?search_query=' + encodeURIComponent(name + ' proper form technique');
@@ -50,10 +46,6 @@ Object.entries(EQUIV.newExercises || {}).forEach(([id, e]) => {
   if (g && !g.exerciseIds.includes(id)) g.exerciseIds.push(id);
 });
 Object.entries(EQUIV.baseType || {}).forEach(([id, t]) => { if (P.exercises[id]) P.exercises[id].type = t; });
-// mergeCircuitMoves
-Object.entries(CIRCUIT_MOVES).forEach(([id, e]) => {
-  if (!P.exercises[id]) P.exercises[id] = { name: e.name, group: 'circuit', muscles: e.muscles, cue: '', videoUrl: ytUrl(e.name), equip: e.equip };
-});
 
 export const exName = (id: string) => (P.exercises[id] || { name: id }).name;
 export const exTypeCI = (id: string) => (P.exercises[id] || {}).type || 'isolation';

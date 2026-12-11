@@ -4,7 +4,7 @@ Lee esto completo antes de tocar código. Viene de una sesión larga de chat don
 
 ## 1. Qué es
 
-App personal de entrenamiento para **un solo usuario (Jorge)**, usada en **Safari de iPhone**, pensada para funcionar **offline**. Combina guía de rutina, registro de series, timers, circuitos de cardio, y seguimiento de adherencia y progreso.
+App personal de entrenamiento para **un solo usuario (Jorge)**, usada en **Safari de iPhone**, pensada para funcionar **offline**. Combina guía de rutina, registro de series, timer (descanso e intervalos), y seguimiento de adherencia y progreso.
 
 Jorge se comunica en español y quiere respuestas directas y concisas. La interfaz de la app está en inglés (en-AU).
 
@@ -63,7 +63,7 @@ Formato de respaldo exportado: `{app:'recomp4d', schema:1, exportedAt, cycle, lo
 - **Adherencia de fuerza:** % del plan ejecutado por día (ejercicios registrados ÷ prescritos), sesión inferida automáticamente de las claves. Solo lectura.
 - **Navegación inferior:** Strength (sesiones), Cardio, Habits (adherencia), Progress (gráficas + peso/medidas). Ajustes en el engranaje.
 - **Cardio:** registro aparte (pestaña propia). Se elige la modalidad primero y el formulario se adapta. Calorías estimadas: cinta = ecuación ACSM caminar/correr (velocidad + inclinación); bici = ACSM con vatios, o MET 4.8/6.8/8.8 según esfuerzo; burpees = MET 8.0. Usa el último peso corporal registrado (o el que se escriba). Si se escribe el kcal de la máquina, ese manda. No infla la adherencia de fuerza.
-- **Circuitos:** Prepare · Work · Rest · Rounds · Round rest. Jorge pidió quitar sets, set rest y cooldown. Botón para reiniciar el descanso, y "Finalizar" que registra solo los minutos hechos.
+- **Circuitos:** eliminados de la versión Svelte (ver §15). Solo siguen en `classic.html`.
 - **Respaldo:** export por hoja de compartir de iOS (Web Share API con archivo) con descarga como alternativa. No existe forma de subir directo a Google Drive desde una web.
 
 ## 6. Defectos y huecos conocidos
@@ -180,4 +180,13 @@ Jorge quiere priorizar la calistenia; es principiante pero hace fondos 4×7–10
 - Progresión: completar el rango con peso corporal → lastre de 2,5 kg; si no llega, terminar las series con banda o máquina.
 - **Registro:** cada serie de un ejercicio `bw` lleva su modo (ver §4). El progreso calcula e1RM con peso corporal ± carga (peso corporal del registro `body` más cercano anterior a la fecha) y muestra repeticiones totales por sesión; las series con banda solo cuentan repeticiones.
 - `classic.html` no entiende `type: 'bw'`: muestra esos registros como `0kg×reps`. La versión clásica queda solo como respaldo.
+
+## 15. Timer simplificado (2026-12-11)
+
+Jorge pidió dejar el timer solo con **Rest** e **Intervals**: Circuit se parece demasiado a Intervals y EMOM no lo usa.
+
+- Fuera los modos EMOM y Circuit, con todo lo suyo: biblioteca de circuitos (`CIRCUITS`, `CIRCUIT_MOVES`, `CIRCUIT_CATS`), circuitos propios (`__circuits__`), "Reiniciar descanso", "Finalizar" y el registro automático `cardio:circuit:…`.
+- Fuera el botón "Rest Ns" de cada tarjeta de ejercicio. El descanso se usa desde el botón Timer (chips 30 s a 3 min). La prescripción sigue mostrando el descanso recomendado en la línea de series.
+- El HIIT de la sesión D (10 × 30 s / 30 s) se hace con Intervals. Ya no se registra solo como cardio; si Jorge quiere guardarlo, va en la pestaña Cardio.
+- `classic.html` no se tocó: conserva sus 4 modos como respaldo.
 

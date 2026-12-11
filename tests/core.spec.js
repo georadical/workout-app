@@ -151,25 +151,12 @@ test('timer opens, rest timer starts and closes without errors', async ({ page }
   const errors = await openApp(page);
   await page.locator('#fab').click();
   await expect(page.locator('#timer')).toBeVisible();
+  await expect(page.locator('[data-mode]')).toHaveText(['Rest', 'Intervals']);
   await page.locator('#tStart').click();
   await expect(page.locator('#tTime')).not.toHaveText('00:00');
   await page.locator('#tReset').click();
   await page.locator('#tClose').click();
   expect(errors).toEqual([]);
-});
-
-test('circuit: Finalizar logs the minutes as cardio', async ({ page }) => {
-  await openApp(page);
-  await page.locator('#fab').click();
-  await page.locator('[data-mode="circuit"]').click();
-  await page.locator('#circuitSel').selectOption('lib:Full-body HIIT');
-  await page.locator('#tStart').click();
-  await expect(page.locator('#tFinish')).toBeVisible();
-  await page.locator('#tFinish').click();
-  await expect(page.locator('#tTag')).toHaveText('Saved!');
-  const recs = (await dbRecords(page)).filter(r => String(r.key).startsWith('cardio:circuit:'));
-  expect(recs).toHaveLength(1);
-  expect(recs[0].fields).toEqual({ min: 1, modality: 'Full-body HIIT' });
 });
 
 test('add an extra exercise for today and remove it', async ({ page }) => {

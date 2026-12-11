@@ -1,11 +1,9 @@
-// Timer engine (Rest / Intervals / EMOM / Circuit), ported from the classic app.
-import { P, CIRCUITS, exName, type CircuitCfg } from './catalog';
-import { todayStr } from './logic';
+// Timer engine (Rest / Intervals), ported from the classic app.
 import { app } from './state.svelte';
 
-export type Mode = 'rest' | 'int' | 'emom' | 'circuit';
+export type Mode = 'rest' | 'int';
 type PhaseKind = 'rest' | 'work' | 'prep';
-type QItem = { label: string; sec: number; kind: PhaseKind; exId?: string; round?: number; total?: number; set?: number; setTotal?: number; exIdx?: number; exTotal?: number; roundRest?: boolean };
+type QItem = { label: string; sec: number; kind: PhaseKind; round?: number; total?: number; set?: number; setTotal?: number };
 export const COL: Record<string, string> = { rest: '#3BC9DB', work: '#FF5A5F', prep: '#FFB020', done: '#7CE38B' };
 export const INT_KEYS = ['prep', 'work', 'rest', 'rounds', 'sets', 'restSet', 'cooldown'] as const;
 
@@ -32,10 +30,6 @@ class Timer {
   mode = $state<Mode>('rest');
   restSec = $state(60);
   int = $state({ prep: 10, work: 30, rest: 15, rounds: 8, sets: 1, restSet: 60, cooldown: 0 });
-  emom = $state({ emomSec: 60, emomRounds: 10 });
-  circuit = $state<CircuitCfg>({ prep: 10, work: 40, rest: 15, rounds: 4, restRound: 60 });
-  circuitList = $state<string[]>([]);
-  circuitName = $state('Custom');
 
   running = $state(false);
   paused = $state(false);
@@ -46,8 +40,6 @@ class Timer {
   frac = $state(1); // ring fill 1 → 0
   pulse = $state(false);
   accent = $state(COL.rest);
-  videoUrl = $state<string | null>(null);
-  showRestartRest = $state(false);
   wakeOn = $state(false);
 
   private queue: QItem[] = [];
@@ -58,9 +50,6 @@ class Timer {
   private raf = 0;
   private lastWhole = -1;
   private wakeLock: any = null;
-  private circuitStartTs = 0;
-  private circuitPausedMs = 0;
-  private circuitPauseAt = 0;
 
   constructor() {
     if (typeof document !== 'undefined')
@@ -71,14 +60,12 @@ class Timer {
 
   previewSec() {
     if (this.mode === 'rest') return this.restSec;
-    if (this.mode === 'int') return this.int.prep > 0 ? this.int.prep : this.int.work;
-    if (this.mode === 'circuit') return this.circuit.prep > 0 ? this.circuit.prep : this.circuit.work;
-    return this.emom.emomSec;
+    return this.int.prep > 0 ? this.int.prep : this.int.work;
   }
   drawIdle() {
     this.accent = COL[this.mode === 'rest' ? 'rest' : 'work'];
     this.tag = 'Ready'; this.time = fmt(this.previewSec()); this.pulse = false; this.frac = 1;
-    this.rounds = ''; this.next = ''; this.videoUrl = null; this.showRestartRest = false;
+    this.rounds = ''; this.next = '';
   }
   idleRefresh() { if (!this.running && !this.paused) this.drawIdle(); }
 
@@ -101,18 +88,6 @@ class Timer {
         if (c.restSet > 0 && st < sets) q.push({ label: 'Set rest', sec: c.restSet, kind: 'rest', set: st, setTotal: sets });
       }
       if (c.cooldown > 0) q.push({ label: 'Cooldown', sec: c.cooldown, kind: 'prep' });
-    } else if (this.mode === 'emom') {
-      const c = this.emom; for (let r = 1; r <= c.emomRounds; r++) q.push({ label: 'EMOM', sec: c.emomSec, kind: 'work', round: r, total: c.emomRounds });
-    } else {
-      const c = this.circuit; const list = this.circuitList;
-      if (c.prep > 0) q.push({ label: 'Get ready', sec: c.prep, kind: 'prep' });
-      for (let r = 1; r <= c.rounds; r++) {
-        list.forEach((exId, ei) => {
-          q.push({ label: exName(exId), sec: c.work, kind: 'work', exId, round: r, total: c.rounds, exIdx: ei + 1, exTotal: list.length });
-          if (c.rest > 0 && ei < list.length - 1) q.push({ label: 'Rest', sec: c.rest, kind: 'rest' });
-        });
-        if (c.restRound > 0 && r < c.rounds) q.push({ label: 'Round rest', sec: c.restRound, kind: 'rest', roundRest: true });
-      }
     }
     this.queue = q;
   }
@@ -122,13 +97,10 @@ class Timer {
     this.phaseDur = ph.sec; this.phaseEnd = performance.now() + ph.sec * 1000;
     this.accent = COL[ph.kind]; this.tag = ph.label;
     let rd = '';
-    if (ph.exTotal) rd += `Ej ${ph.exIdx}/${ph.exTotal}`;
     if (ph.round) rd += (rd ? ' · ' : '') + `R${ph.round}/${ph.total}`;
     if ((ph.setTotal || 0) > 1) rd += (rd ? ' · ' : '') + `S${ph.set}/${ph.setTotal}`;
     this.rounds = rd;
     const nx = this.queue[i + 1]; this.next = nx ? 'Next: ' + nx.label : '';
-    this.videoUrl = ph.kind === 'work' && ph.exId ? P.exercises[ph.exId]?.videoUrl || null : null;
-    this.showRestartRest = this.mode === 'circuit' && ph.kind === 'rest';
     goBeep(); this.lastWhole = -1; this.loop();
   }
   private loop = () => {
@@ -144,68 +116,30 @@ class Timer {
   private stopVisual(tag: string) {
     this.running = false; this.paused = false; cancelAnimationFrame(this.raf); finishBeep(); this.releaseWake();
     this.accent = COL.done; this.tag = tag; this.time = '00:00'; this.pulse = false; this.frac = 0;
-    this.next = ''; this.videoUrl = null; this.showRestartRest = false;
+    this.next = '';
   }
-  private finish() {
-    const wasCircuit = this.mode === 'circuit';
-    this.stopVisual('Done!');
-    if (wasCircuit) { this.logCircuitCardio(); this.circuitStartTs = 0; }
-  }
-  private logCircuitCardio() {
-    const pausedMs = this.circuitPausedMs + (this.circuitPauseAt ? Date.now() - this.circuitPauseAt : 0);
-    const sec = this.circuitStartTs ? Math.max(0, Date.now() - this.circuitStartTs - pausedMs) / 1000 : this.queue.reduce((a, p) => a + p.sec, 0);
-    const min = Math.max(1, Math.round(sec / 60));
-    const key = app.circuitCardioKey;
-    app.save({ id: `${key}:${todayStr()}:${Date.now()}`, key, date: todayStr(), ts: Date.now(), kind: 'cardio', fields: { min, modality: this.circuitName || 'Circuit' } });
-  }
+  private finish() { this.stopVisual('Done!'); }
 
   start() {
     initAudio();
     if (this.paused) {
       this.paused = false;
-      if (this.circuitPauseAt) { this.circuitPausedMs += Date.now() - this.circuitPauseAt; this.circuitPauseAt = 0; }
       this.phaseEnd = performance.now() + this.pauseRemain; this.acquireWake(); this.loop(); return;
     }
-    if (this.mode === 'circuit' && !this.circuitList.length) { this.tag = 'Add exercises first'; return; }
     this.buildQueue(); if (!this.queue.length) return;
     this.running = true; this.paused = false;
-    if (this.mode === 'circuit') { this.circuitStartTs = Date.now(); this.circuitPausedMs = 0; this.circuitPauseAt = 0; }
     this.acquireWake(); this.startPhase(0);
   }
   pause() {
     if (!this.running || this.paused) return;
     this.paused = true;
-    if (this.mode === 'circuit' && this.circuitStartTs) this.circuitPauseAt = Date.now();
     this.pauseRemain = this.phaseEnd - performance.now(); cancelAnimationFrame(this.raf); this.releaseWake(); this.pulse = false;
   }
   toggle() { if (this.running && !this.paused) this.pause(); else this.start(); }
   reset() { this.running = false; this.paused = false; cancelAnimationFrame(this.raf); this.releaseWake(); this.drawIdle(); }
-  restartRest() {
-    if (!this.running || this.paused) return;
-    const ph = this.queue[this.idx]; if (!ph || ph.kind !== 'rest') return;
-    this.phaseEnd = performance.now() + this.phaseDur * 1000; this.lastWhole = -1;
-  }
-  endCircuitNow() {
-    if (this.mode !== 'circuit' || !(this.running || this.paused)) return;
-    this.logCircuitCardio(); this.circuitStartTs = 0; this.stopVisual('Saved!');
-  }
   setMode(m: Mode) { if (this.running || this.paused) this.reset(); this.mode = m; this.drawIdle(); }
-  openRest(sec: number) { this.mode = 'rest'; this.restSec = sec; this.open = true; this.reset(); this.start(); }
   show() { this.open = true; this.idleRefresh(); }
 
-  /* circuits */
-  selectCircuit(val: string) {
-    if (val === 'new') { this.circuitList = []; this.circuitName = 'Custom'; return; }
-    const lib = val.startsWith('lib:') ? CIRCUITS[val.slice(4)] : val.startsWith('cus:') ? app.circuits[val.slice(4)] : null;
-    if (lib) { this.circuitList = [...lib.exercises]; this.circuitName = val.slice(4); Object.assign(this.circuit, lib.defaults); }
-    this.idleRefresh();
-  }
-  saveCircuit(name: string) {
-    name = name.trim(); if (!name || !this.circuitList.length) return false;
-    app.circuits[name] = { exercises: [...this.circuitList], defaults: { ...this.circuit } };
-    app.saveCircuits(); this.circuitName = name; return true;
-  }
-  deleteCircuit(name: string) { delete app.circuits[name]; app.saveCircuits(); this.circuitList = []; }
   /* saved interval timers */
   saveTimer(name: string) {
     name = name.trim(); if (!name) return false;

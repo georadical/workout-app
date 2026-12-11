@@ -1,28 +1,20 @@
 <script lang="ts">
-  import { P, CIRCUITS, CIRCUIT_CATS, equipOf } from '$lib/catalog';
   import { app } from '$lib/state.svelte';
-  import { timer, fmt, type Mode } from '$lib/timer.svelte';
+  import { timer, type Mode } from '$lib/timer.svelte';
   import * as Sheet from '$lib/components/ui/sheet';
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import { NativeSelect } from '$lib/components/ui/native-select';
-  import Play from '@lucide/svelte/icons/play';
-  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import X from '@lucide/svelte/icons/x';
-  import Plus from '@lucide/svelte/icons/plus';
   import Zap from '@lucide/svelte/icons/zap';
   import { cn } from '$lib/utils';
   import Stepper from './Stepper.svelte';
-  import EquipIcon from './EquipIcon.svelte';
 
   const RING = 2 * Math.PI * 44;
   const chips = [[30, '30', 's'], [60, '60', 's'], [90, '90', 's'], [120, '2:00', 'min'], [180, '3:00', 'min']] as const;
-  const modes: [Mode, string][] = [['rest', 'Rest'], ['int', 'Intervals'], ['emom', 'EMOM'], ['circuit', 'Circuit']];
+  const modes: [Mode, string][] = [['rest', 'Rest'], ['int', 'Intervals']];
   let timerSel = $state('');
   let timerName = $state('');
-  let circuitSel = $state('');
-  let circuitName = $state('');
-  let addOpen = $state(false);
   const idle = () => timer.idleRefresh();
   const startLabel = $derived(timer.running && !timer.paused ? 'Pause' : timer.paused ? 'Resume' : 'Start');
   const showCfg = $derived(timer.configVisible);
@@ -55,12 +47,6 @@
             <div id="tNext" class="mt-1 h-4 text-xs uppercase tracking-[.16em] text-dim">{timer.next}</div>
           </div>
         </div>
-        {#if timer.videoUrl}
-          <Button id="tVideo" variant="outline" size="sm" class="mt-3 rounded-full text-phase" href={timer.videoUrl} target="_blank" rel="noopener"><Play />Ver técnica</Button>
-        {/if}
-        {#if timer.showRestartRest}
-          <Button id="tRestartRest" variant="outline" size="sm" class="mt-2.5 rounded-full text-primary" onclick={() => timer.restartRest()}><RotateCcw />Reiniciar descanso</Button>
-        {/if}
       </div>
 
       {#if showCfg}
@@ -91,55 +77,6 @@
                 <Button id="delTimerGo" variant="outline" class="text-destructive" onclick={() => { timer.deleteTimer(timerSel); timerSel = ''; }}>Del</Button>
               </div>
             </div>
-          {:else if timer.mode === 'emom'}
-            <div id="cfgEmom" class="flex gap-2.5">
-              <Stepper label="Round length" bind:value={timer.emom.emomSec} step={5} min={10} max={300} onchange={idle} />
-              <Stepper label="Rounds" bind:value={timer.emom.emomRounds} min={1} max={60} seconds={false} onchange={idle} />
-            </div>
-          {:else}
-            <div id="cfgCircuit" class="flex flex-col gap-2.5">
-              <NativeSelect id="circuitSel" bind:value={circuitSel} onchange={() => timer.selectCircuit(circuitSel)}>
-                <option value="">— Choose / build —</option>
-                <optgroup label="Library">{#each Object.keys(CIRCUITS) as n}<option value="lib:{n}">{n}</option>{/each}</optgroup>
-                {#if Object.keys(app.circuits).length}<optgroup label="My circuits">{#each Object.keys(app.circuits) as n}<option value="cus:{n}">{n}</option>{/each}</optgroup>{/if}
-                <option value="new">＋ New (build your own)</option>
-              </NativeSelect>
-              <div id="circuitList" class="flex flex-col gap-1.5">
-                {#each timer.circuitList as id, i (i + id)}
-                  <div class="flex items-center gap-2 rounded-md border bg-secondary px-2.5 py-2">
-                    <EquipIcon {id} class="size-5 text-primary" />
-                    <span class="min-w-0 flex-1 truncate text-sm font-semibold">{P.exercises[id]?.name || id}</span>
-                    {#if P.exercises[id]?.videoUrl}<a class="px-1.5 text-muted-foreground" href={P.exercises[id].videoUrl} target="_blank" rel="noopener" aria-label="Video"><Play class="size-4" /></a>{/if}
-                    <button class="px-1 text-destructive" aria-label="Remove" onclick={() => { timer.circuitList.splice(i, 1); idle(); }}><X class="size-4" /></button>
-                  </div>
-                {:else}
-                  <div class="text-[13px] text-dim">No exercises yet — add some below.</div>
-                {/each}
-              </div>
-              <Button id="circuitAddBtn" variant="dashed" onclick={() => (addOpen = !addOpen)}><Plus />Add exercise</Button>
-              {#if addOpen}
-                <div id="circuitAddPanel" class="rounded-xl border bg-card p-3">
-                  {#each CIRCUIT_CATS as cat}
-                    <div class="mt-2 mb-1.5 text-[11px] font-bold uppercase tracking-[.08em] text-muted-foreground">{cat.name}</div>
-                    <div class="flex flex-col gap-1.5">
-                      {#each cat.ids.filter((id) => P.exercises[id]) as id}
-                        <button class="swopt rounded-md border bg-secondary px-3 py-2.5 text-left text-sm font-semibold active:bg-accent" onclick={() => { timer.circuitList.push(id); idle(); }}>
-                          {P.exercises[id].name}<small class="block text-[11px] font-medium text-dim">{P.exercises[id].equip || equipOf(id)}</small>
-                        </button>
-                      {/each}
-                    </div>
-                  {/each}
-                </div>
-              {/if}
-              <div class="flex gap-2.5"><Stepper label="Prepare" bind:value={timer.circuit.prep} step={5} min={0} max={120} onchange={idle} /><Stepper label="Work" bind:value={timer.circuit.work} step={5} min={5} max={600} onchange={idle} /></div>
-              <div class="flex gap-2.5"><Stepper label="Rest" bind:value={timer.circuit.rest} step={5} min={0} max={600} onchange={idle} /><Stepper label="Rounds" bind:value={timer.circuit.rounds} min={1} max={50} seconds={false} onchange={idle} /></div>
-              <div class="flex gap-2.5"><Stepper label="Round rest" bind:value={timer.circuit.restRound} step={5} min={0} max={600} onchange={idle} /><div class="flex-1"></div></div>
-              <div class="flex gap-2">
-                <Input id="circuitName2" placeholder="Name this circuit" autocapitalize="words" bind:value={circuitName} />
-                <Button id="saveCircuitGo" variant="outline" onclick={() => { const n = circuitName.trim(); if (timer.saveCircuit(n)) { circuitSel = 'cus:' + n; circuitName = ''; } }}>Save</Button>
-                <Button id="delCircuitGo" variant="outline" class="text-destructive" onclick={() => { if (circuitSel.startsWith('cus:')) { timer.deleteCircuit(circuitSel.slice(4)); circuitSel = ''; } }}>Del</Button>
-              </div>
-            </div>
           {/if}
         </div>
       {/if}
@@ -148,9 +85,6 @@
     <div class="mx-auto flex w-full max-w-[560px] gap-3 px-5 pt-1.5 pb-3">
       <Button id="tReset" variant="outline" class="h-14 basis-[32%] rounded-2xl bg-card text-base font-extrabold uppercase tracking-[.08em]" onclick={() => timer.reset()}>Reset</Button>
       <Button id="tStart" class="h-14 flex-1 rounded-2xl bg-phase text-base font-extrabold uppercase tracking-[.08em] text-primary-foreground hover:bg-phase/90" onclick={() => timer.toggle()}>{startLabel}</Button>
-      {#if timer.mode === 'circuit' && (timer.running || timer.paused)}
-        <Button id="tFinish" variant="destructive" class="h-14 flex-1 rounded-2xl text-base font-extrabold uppercase tracking-[.08em]" onclick={() => timer.endCircuitNow()}>Finalizar</Button>
-      {/if}
     </div>
     <div class="safe-b flex border-t bg-card">
       {#each modes as [m, label]}

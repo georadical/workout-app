@@ -17,7 +17,6 @@ class AppState {
   units = $state<Record<string, string>>({});
   bwUnit = $state('kg');
   timers = $state<Record<string, Record<string, number>>>({});
-  circuits = $state<Record<string, { exercises: string[]; defaults: any }>>({});
   /** bumped after every save so views that read IndexedDB refresh */
   version = $state(0);
   ready = $state(false);
@@ -37,7 +36,6 @@ class AppState {
     const b = `${this.cycle}:${this.phaseId}:${this.sessionId}:${it.exerciseId}`;
     return it.added ? 'add:' + b : b;
   }
-  get circuitCardioKey() { return `cardio:circuit:${this.cycle}:${this.phaseId}:${this.sessionId}`; }
   exUnit(id: string) { return this.units[id] || 'kg'; }
 
   async load() {
@@ -50,7 +48,6 @@ class AppState {
     const u = by('__units__'); if (u?.map) this.units = u.map;
     const b = by('__bwunit__'); if (b?.u) this.bwUnit = b.u;
     const t = by('__timers__'); if (t?.map) this.timers = t.map;
-    const c = by('__circuits__'); if (c?.map) this.circuits = c.map;
   }
 
   async save(rec: Rec) { await saveLog($state.snapshot(rec) as Rec); this.version++; }
@@ -59,7 +56,6 @@ class AppState {
   setUnit(id: string, u: string) { this.units[id] = u; return this.save({ id: '__units__', key: '__units__', map: this.units, ts: Date.now() }); }
   setBwUnit(u: string) { this.bwUnit = u; return this.save({ id: '__bwunit__', key: '__bwunit__', u, ts: Date.now() }); }
   saveTimers() { return this.save({ id: '__timers__', key: '__timers__', map: this.timers, ts: Date.now() }); }
-  saveCircuits() { return this.save({ id: '__circuits__', key: '__circuits__', map: this.circuits, ts: Date.now() }); }
   private saveAdds() { return this.save({ id: '__adds__', key: '__adds__', map: this.adds, ts: Date.now() }); }
   addExercise(exId: string) {
     const k = this.dayScope;
