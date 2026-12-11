@@ -7,7 +7,7 @@ test('app loads: phases, sessions and 6 exercises, no JS errors', async ({ page 
   await expect(page.locator('#phases .phase')).toHaveCount(3);
   await expect(page.locator('#tabs .tab')).toHaveCount(4);
   await expect(page.locator('#content .ex')).toHaveCount(6);
-  await expect(page.locator('#cardioCard')).toBeVisible();
+  await expect(page.locator('#bottomNav .nav-tab')).toHaveCount(4);
   // Switching session and phase re-renders without errors.
   await page.locator('#tabs .tab').nth(2).click();
   await page.locator('#phases .phase').nth(1).click();
@@ -63,23 +63,66 @@ test('empty save stores nothing', async ({ page }) => {
   expect((await dbRecords(page)).filter(r => r.type)).toHaveLength(0);
 });
 
-test('log cardio on the session card', async ({ page }) => {
-  await openApp(page);
-  await page.locator('#cardioLogBtn').click();
-  await page.locator('#cardio-log .cmin').fill('25');
-  await page.locator('#cardio-log .cmod').fill('bike');
+test('cardio tab: form adapts to modality and estimates calories', async ({ page }) => {
+  const errors = await openApp(page);
+  // Bodyweight 80 kg logged in Progress feeds the estimate.
+  await page.locator('.nav-tab[data-tab="progress"]').click();
+  await page.locator('#dash .d-tab[data-d="body"]').click();
+  await page.locator('#bodyLogBtn').click();
+  await page.locator('#body-log .bm[data-k="bw"]').fill('80');
+  await page.locator('#bodySave').click();
+  await expect(page.locator('#bodySave')).toHaveText(/Saved/);
+
+  await page.locator('.nav-tab[data-tab="cardio"]').click();
+  await expect(page.locator('#content')).toHaveCount(0);
+  await expect(page.locator('#cardio-log')).toHaveCount(0); // nothing until a modality is chosen
+  await page.locator('#cardioMod').selectOption('burpees');
+  await expect(page.locator('#cardio-log .cf[data-k="reps"]')).toBeVisible();
+  await expect(page.locator('#cardio-log .cf[data-k="km"]')).toHaveCount(0);
+  await page.locator('#cardioMod').selectOption('treadmill');
+  await expect(page.locator('#cardio-log .cf[data-k="reps"]')).toHaveCount(0);
+  await page.locator('#cardio-log .cf[data-k="min"]').fill('30');
+  await page.locator('#cardio-log .cf[data-k="km"]').fill('3');
+  await page.locator('#cardio-log .cf[data-k="incline"]').fill('5');
+  // 6 km/h, 5 % -> ACSM walking 22.5 ml/kg/min x 80 kg x 30 min = 270 kcal
+  await expect(page.locator('#kcalEst')).toContainText('270');
   await page.locator('#cardioSave').click();
   await expect(page.locator('#cardioSave')).toHaveText(/Saved/);
+
   const recs = (await dbRecords(page)).filter(r => r.kind === 'cardio');
   expect(recs).toHaveLength(1);
-  expect(recs[0].fields).toEqual({ min: 25, modality: 'bike' });
-  await page.reload();
-  await expect(page.locator('#cardio-last')).toContainText('25 min');
+  expect(recs[0]).toMatchObject({ key: 'cardio:log', modality: 'treadmill', fields: { min: 30, km: 3, incline: 5 }, bwKg: 80, kcal: 270, kcalEst: 270, kcalSrc: 'est' });
+  expect(recs[0].id).toMatch(/^cardio:log:/);
+  expect(recs[0].updatedAt).toBe(recs[0].ts);
+  await expect(page.locator('#cWkKcal')).toHaveText('270');
+  await expect(page.locator('#cardioList .c-item')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('cardio: bike by power, machine kcal overrides the estimate', async ({ page }) => {
+  await openApp(page);
+  await page.locator('.nav-tab[data-tab="cardio"]').click();
+  await page.locator('#cardioMod').selectOption('bike');
+  await page.locator('#cardio-log .cf[data-k="min"]').fill('20');
+  await expect(page.locator('#kcalEst')).toContainText('Enter your weight');
+  await page.locator('#cardioBw').fill('70');
+  await page.locator('#cardio-log .cf[data-k="watts"]').fill('100');
+  await expect(page.locator('#kcalEst')).toContainText('159');
+  await page.locator('#cardio-log .cf[data-k="kcalDevice"]').fill('180');
+  await page.locator('#cardioSave').click();
+  await expect(page.locator('#cardioSave')).toHaveText(/Saved/);
+  const [rec] = (await dbRecords(page)).filter(r => r.kind === 'cardio');
+  expect(rec).toMatchObject({ modality: 'bike', kcal: 180, kcalEst: 159, kcalSrc: 'device', bwKg: 70 });
+  expect(rec.fields.kcalDevice).toBeUndefined();
+  // Two bouts the same day are two records.
+  await page.locator('#cardio-log .cf[data-k="min"]').fill('10');
+  await page.locator('#cardioSave').click();
+  await expect(page.locator('#cardioList .c-item')).toHaveCount(2);
 });
 
 test('log body metrics from the dashboard', async ({ page }) => {
   await openApp(page);
-  await page.locator('#dashBtn').click();
+  await page.locator('.nav-tab[data-tab="progress"]').click();
   await page.locator('#dash .d-tab[data-d="body"]').click();
   await page.locator('#bodyLogBtn').click();
   await page.locator('#body-log .bm[data-k="bw"]').fill('82.5');
@@ -99,7 +142,7 @@ test('adherence counts today after logging an exercise', async ({ page }) => {
   await card.locator('.setrow .r').first().fill('10');
   await card.locator('.save').click();
   await expect(card.locator('.save')).toHaveText(/Saved/);
-  await page.locator('#habitBtn').click();
+  await page.locator('.nav-tab[data-tab="habits"]').click();
   await expect(page.locator('#stWeek')).toHaveText('1');
   await expect(page.locator('#stStreak')).toHaveText('1');
 });

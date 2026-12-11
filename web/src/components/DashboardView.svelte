@@ -8,19 +8,17 @@
   import { Label } from '$lib/components/ui/label';
   import { NativeSelect } from '$lib/components/ui/native-select';
   import Plus from '@lucide/svelte/icons/plus';
-  import FullScreen from './FullScreen.svelte';
   import StatBox from './StatBox.svelte';
   import LineChart from './LineChart.svelte';
   import BodyLogger from './BodyLogger.svelte';
 
-  let { open = $bindable(false) }: { open?: boolean } = $props();
   let pane = $state('lift');
   let all = $state<Rec[]>([]);
   let exId = $state(weightExerciseIds()[0]);
   let metric = $state('bw');
   let bodyOpen = $state(false);
 
-  $effect(() => { if (!open) return; app.version; allRecords().then((r) => (all = r)); });
+  $effect(() => { app.version; allRecords().then((r) => (all = r)); });
 
   const baseIds = weightExerciseIds();
   const name = (id: string) => P.exercises[id]?.name || id;
@@ -39,7 +37,8 @@
   const bseries = $derived(bodyRecs.filter((r) => (r.m || {})[metric] != null).map((r) => ({ date: r.date!, y: metric === 'bw' ? convW(r.m[metric], r.bwUnit || 'kg', bunit) : r.m[metric] })));
 </script>
 
-<FullScreen bind:open title="Dashboard" id="dash">
+<div id="dash" class="px-[18px] pt-1.5">
+  <h1 class="px-0.5 pt-1.5 pb-3 text-[22px] font-extrabold tracking-tight">Progress</h1>
   <Tabs.Root bind:value={pane} class="gap-0">
     <Tabs.List class="mb-4">
       <Tabs.Trigger value="lift" class="d-tab" data-d="lift">Lifts</Tabs.Trigger>
@@ -76,4 +75,4 @@
       <LineChart series={bseries} unit={bunit} />
     </Tabs.Content>
   </Tabs.Root>
-</FullScreen>
+</div>
