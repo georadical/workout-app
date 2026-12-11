@@ -8,7 +8,10 @@ const SETTINGS_ID = '__settings__';
 
 class AppState {
   phaseId = $state(Object.keys(P.phases)[0]);
-  sessionId = $state('A');
+  /** '' until the user picks a session for the chosen date */
+  sessionId = $state('');
+  /** training date being viewed/logged (YYYY-MM-DD), defaults to today */
+  date = $state(todayStr());
   /** bottom navigation tab */
   tab = $state<'strength' | 'cardio' | 'habits' | 'progress'>('strength');
   cycle = $state(defaultCycle());
@@ -21,7 +24,7 @@ class AppState {
   version = $state(0);
   ready = $state(false);
 
-  get dayScope() { return `${todayStr()}:${this.phaseId}:${this.sessionId}`; }
+  get dayScope() { return `${this.date}:${this.phaseId}:${this.sessionId}`; }
   get baseWork(): WorkItem[] { return P.phases[this.phaseId]?.sessions?.[this.sessionId]?.work || []; }
   get todayAdds(): WorkItem[] { return this.adds[this.dayScope] || []; }
 
@@ -48,6 +51,22 @@ class AppState {
     const u = by('__units__'); if (u?.map) this.units = u.map;
     const b = by('__bwunit__'); if (b?.u) this.bwUnit = b.u;
     const t = by('__timers__'); if (t?.map) this.timers = t.map;
+    this.pickSessionFor(all);
+  }
+
+  /** Choose a date: if strength sets were logged that day, open that session, else none. */
+  async setDate(d: string) {
+    this.date = d;
+    this.pickSessionFor(await allRecords());
+  }
+  private pickSessionFor(all: Rec[]) {
+    const r = all
+      .filter((x) => x.date === this.date && (x.type === 'weight' || x.type === 'bw' || x.type === 'amrap' || x.type === 'time') && x.sets?.length)
+      .sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0))[0];
+    if (!r) { this.sessionId = ''; return; }
+    const [, phase, session] = String(r.key).replace(/^add:/, '').split(':');
+    if (P.phases[phase]?.sessions?.[session]) { this.phaseId = phase; this.sessionId = session; }
+    else this.sessionId = '';
   }
 
   async save(rec: Rec) { await saveLog($state.snapshot(rec) as Rec); this.version++; }

@@ -35,7 +35,7 @@ export function fmtBwSet(st: any, unit: string) {
   if (st.m === 'add') return `+${st.w || 0}${unit}×${r}`;
   if (st.m === 'machine') return `−${st.w || 0}${unit}×${r}`;
   if (st.m === 'band') return `band×${r}`;
-  return `${r}`;
+  return `BW×${r}`;
 }
 /** Bodyweight (kg) on a date: latest body record on or before it, else the earliest after it. */
 export function bwKgOn(all: Rec[], date: string): number | null {
@@ -79,7 +79,7 @@ export const equivalentsOf = (id: string) => EQUIV.equivalents[id] || [];
 /* ---------- adherence ---------- */
 export type DayPct = Record<string, { pct: number; detail: string }>;
 export function computeDayPct(all: Rec[]): DayPct {
-  const recs = all.filter((r) => r.id && !String(r.id).startsWith('__') && !String(r.key).startsWith('cardio:') && !String(r.key).startsWith('add:'));
+  const recs = all.filter((r) => r.id && !String(r.id).startsWith('__') && !String(r.key).startsWith('cardio:') && !String(r.key).startsWith('add:') && !(Array.isArray(r.sets) && !r.sets.length));
   const byDay: Record<string, Record<string, Set<string>>> = {};
   recs.forEach((r) => {
     const parts = String(r.key).split(':');
@@ -120,7 +120,7 @@ const LB_PER_KG = 2.20462;
 export const convW = (v: number, from: string, to: string) => (from === to ? v : to === 'lb' ? v * LB_PER_KG : v / LB_PER_KG);
 
 export type LiftPoint = { date: string; e1rm: number; vol: number; unit: string; ts: number; reps: number };
-const isLiftRec = (r: Rec) => (r.type === 'weight' || r.type === 'bw') && !String(r.key).startsWith('cardio:');
+const isLiftRec = (r: Rec) => (r.type === 'weight' || r.type === 'bw') && !String(r.key).startsWith('cardio:') && !!r.sets?.length;
 export function strengthByExercise(all: Rec[], exId: string): LiftPoint[] {
   const recs = all.filter((r) => isLiftRec(r) && String(r.key).split(':').slice(-1)[0] === exId);
   const byDate: Record<string, LiftPoint> = {};

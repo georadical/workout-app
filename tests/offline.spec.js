@@ -10,5 +10,7 @@ test('app reloads offline after first visit', async ({ page, context, browserNam
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
   await page.reload();
+  await expect(page.locator('#pickSession')).toBeVisible();
+  await page.locator('#tabs .tab').first().click();
   await expect(page.locator('#content .ex')).toHaveCount(6);
 });
