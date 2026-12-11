@@ -202,3 +202,11 @@ Jorge pidió dejar el timer solo con **Rest** e **Intervals**: Circuit se parece
 - Import de respaldo también encola lo importado.
 - No hay borrados de registros en la app (quitar una serie reescribe el registro), así que no hacen falta "tombstones". Si se agregan borrados, habrá que añadirlos.
 - Tests: `tests/sync.spec.js` (dos dispositivos, la edición más nueva gana, offline → se pone al día, token incorrecto).
+
+## 14. Sin respaldo manual (fase 4)
+
+Jorge confirmó la sync en su iPhone (2026-12-11) y se quitó *Export/Import backup* de ⚙ (`backup.ts` y `tests/backup.spec.js` eliminados).
+
+- Copia de seguridad = servidor (SQLite en el volumen) + backups del volumen en Railway.
+- Emergencia: `/upload.html` (descargar copia del servidor en formato `schema:1`, o subir un respaldo antiguo) y `GET /api/export`.
+- `classic.html` conserva su propio export/import (no se tocó).
