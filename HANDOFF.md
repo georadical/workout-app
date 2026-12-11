@@ -142,3 +142,15 @@ Playwright en `tests/`: carga sin errores, registrar series (y que el 2.º guard
 - Conflictos: gana la última escritura por `id`, según `updatedAt` del registro (o `ts`). Una copia más vieja no pisa una más nueva.
 - `upload.html`: subir respaldo / ver estado / descargar copia del servidor, sin tocar `workout.html`.
 - Tests: `npm run test:server` (node:test) y los de Playwright ya corren contra este servidor. CI construye la imagen Docker y prueba que los datos sobreviven a un reinicio con volumen.
+
+## 12. Frontend: Svelte 5 + componentes tipo shadcn (2026-12)
+
+Jorge eligió Svelte 5 + shadcn-svelte. La interfaz se portó completa del HTML único a componentes, **con el mismo modelo de datos** (IndexedDB `recompLog` v1, mismas claves y registros `__*`), así que los datos del iPhone se leen tal cual.
+
+- Stack: Vite 8, Svelte 5 (runes), TypeScript, Tailwind CSS v4, bits-ui (primitivas de shadcn-svelte), iconos `@lucide/svelte`.
+- Código en `web/`: `src/lib/` (datos y lógica: `db.ts`, `catalog.ts`, `logic.ts`, `state.svelte.ts`, `timer.svelte.ts`, `backup.ts`), `src/lib/components/ui/` (Button, Card, Input, Label, Badge, Tabs, Sheet, ToggleGroup, NativeSelect), `src/components/` (pantallas). Datos del programa en `src/lib/data/` (extraídos del HTML original).
+- `npm run dev` (Vite), `npm run build` → `dist/`, que es lo que sirve `server/server.js`. `npm run check` = svelte-check.
+- Componentes `ui/`: escritos a mano siguiendo los patrones de shadcn-svelte, porque el registro shadcn-svelte.com estaba bloqueado en el entorno. `components.json` ya está, así que `npx shadcn-svelte@latest add <componente>` funciona donde haya red.
+- La versión anterior sigue en `/classic.html` (misma base de datos) como respaldo temporal.
+- Los tests de Playwright son los mismos de la fase 1 (más 3 nuevos: circuito, agregar ejercicio, classic). Los selectores (`#gearBtn`, `.ex`, `.logbtn`, `.setrow .w`…) se mantuvieron a propósito para probar paridad.
+- Tamaño: ~100 KB gzip de JS (antes ~35 KB en el HTML); queda en caché offline por el service worker (`sw.js` v2 ahora cachea los assets con hash al primer uso).

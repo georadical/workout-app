@@ -1,0 +1,325 @@
+{
+ "baseType": {
+  "bench": "compound",
+  "incline-db": "compound",
+  "dip": "compound",
+  "tri-pushdown": "isolation",
+  "ohp": "compound",
+  "lat-raise": "isolation",
+  "db-press-seated": "compound",
+  "face-pull": "isolation",
+  "deadlift": "compound",
+  "pullup": "compound",
+  "row-barbell": "compound",
+  "lat-pulldown": "compound",
+  "db-row": "compound",
+  "curl": "isolation",
+  "squat": "compound",
+  "leg-press": "compound",
+  "lunge": "compound",
+  "leg-curl": "isolation",
+  "calf": "isolation",
+  "plank": "isolation",
+  "ab-wheel": "compound",
+  "pushup": "compound",
+  "pike-pushup": "compound",
+  "chinup": "compound",
+  "inverted-row": "compound",
+  "hanging-leg-raise": "compound",
+  "hanging-knee-raise": "compound"
+ },
+ "equivalents": {
+  "bench": [
+   "db-bench",
+   "pushup"
+  ],
+  "incline-db": [
+   "incline-bb",
+   "db-bench"
+  ],
+  "dip": [
+   "cgbp",
+   "pushup"
+  ],
+  "tri-pushdown": [
+   "oh-tri-ext",
+   "skullcrusher"
+  ],
+  "ohp": [
+   "db-press-seated",
+   "push-press",
+   "pike-pushup"
+  ],
+  "lat-raise": [
+   "seated-lat-raise",
+   "lean-lat-raise"
+  ],
+  "db-press-seated": [
+   "ohp",
+   "arnold-press",
+   "pike-pushup"
+  ],
+  "face-pull": [
+   "rear-delt-fly",
+   "band-pull-apart"
+  ],
+  "deadlift": [
+   "rdl",
+   "good-morning"
+  ],
+  "pullup": [
+   "chinup",
+   "inverted-row",
+   "assisted-pullup"
+  ],
+  "row-barbell": [
+   "db-row",
+   "inverted-row",
+   "chest-supp-row"
+  ],
+  "lat-pulldown": [
+   "pullup",
+   "chinup",
+   "inverted-row"
+  ],
+  "db-row": [
+   "row-barbell",
+   "chest-supp-row",
+   "inverted-row"
+  ],
+  "curl": [
+   "db-curl",
+   "hammer-curl"
+  ],
+  "squat": [
+   "front-squat",
+   "goblet-squat",
+   "bulgarian-split-squat"
+  ],
+  "leg-press": [
+   "squat",
+   "goblet-squat",
+   "bulgarian-split-squat"
+  ],
+  "lunge": [
+   "bulgarian-split-squat",
+   "reverse-lunge"
+  ],
+  "leg-curl": [
+   "nordic-curl",
+   "glute-ham-raise"
+  ],
+  "calf": [
+   "single-leg-calf",
+   "db-calf-raise"
+  ],
+  "plank": [
+   "hollow-hold",
+   "dead-bug",
+   "side-plank"
+  ],
+  "ab-wheel": [
+   "hanging-leg-raise",
+   "hanging-knee-raise",
+   "plank"
+  ]
+ },
+ "newExercises": {
+  "db-bench": {
+   "name": "Dumbbell bench press",
+   "group": "chest_triceps",
+   "type": "compound",
+   "muscles": "Chest · Triceps · Anterior delt",
+   "cue": "Lower dumbbells to chest level, press up"
+  },
+  "incline-bb": {
+   "name": "Incline barbell press",
+   "group": "chest_triceps",
+   "type": "compound",
+   "muscles": "Upper chest · Triceps · Delts",
+   "cue": "Bench at 30°, bar to upper chest"
+  },
+  "cgbp": {
+   "name": "Close-grip bench press",
+   "group": "chest_triceps",
+   "type": "compound",
+   "muscles": "Triceps · Chest",
+   "cue": "Shoulder-width grip, elbows tucked"
+  },
+  "oh-tri-ext": {
+   "name": "Overhead dumbbell triceps extension",
+   "group": "chest_triceps",
+   "type": "isolation",
+   "muscles": "Triceps (long head)",
+   "cue": "Elbows high, lower behind the head"
+  },
+  "skullcrusher": {
+   "name": "Lying triceps extension (skullcrusher)",
+   "group": "chest_triceps",
+   "type": "isolation",
+   "muscles": "Triceps",
+   "cue": "Lower to forehead, keep elbows still"
+  },
+  "push-press": {
+   "name": "Push press",
+   "group": "shoulders",
+   "type": "compound",
+   "muscles": "Delts · Triceps · Legs (drive)",
+   "cue": "Dip with legs, drive the bar overhead"
+  },
+  "seated-lat-raise": {
+   "name": "Seated dumbbell lateral raise",
+   "group": "shoulders",
+   "type": "isolation",
+   "muscles": "Side delts",
+   "cue": "Seated, raise to shoulder height, no swing"
+  },
+  "lean-lat-raise": {
+   "name": "Lean-away lateral raise",
+   "group": "shoulders",
+   "type": "isolation",
+   "muscles": "Side delts",
+   "cue": "Hold support, lean away, raise one arm"
+  },
+  "arnold-press": {
+   "name": "Arnold press",
+   "group": "shoulders",
+   "type": "compound",
+   "muscles": "Delts · Triceps",
+   "cue": "Rotate palms out as you press up"
+  },
+  "rear-delt-fly": {
+   "name": "Rear-delt dumbbell fly",
+   "group": "shoulders",
+   "type": "isolation",
+   "muscles": "Rear delts · Upper back",
+   "cue": "Hinge over, raise dumbbells out wide"
+  },
+  "band-pull-apart": {
+   "name": "Band pull-apart",
+   "group": "shoulders",
+   "type": "isolation",
+   "muscles": "Rear delts · Mid-back",
+   "cue": "Pull the band apart to the chest"
+  },
+  "rdl": {
+   "name": "Romanian deadlift",
+   "group": "back_biceps",
+   "type": "compound",
+   "muscles": "Hamstrings · Glutes · Lower back",
+   "cue": "Push hips back, slight knee bend, flat back"
+  },
+  "good-morning": {
+   "name": "Good morning",
+   "group": "back_biceps",
+   "type": "compound",
+   "muscles": "Hamstrings · Glutes · Lower back",
+   "cue": "Bar on back, hinge at the hips"
+  },
+  "assisted-pullup": {
+   "name": "Band-assisted pull-up",
+   "group": "back_biceps",
+   "type": "compound",
+   "muscles": "Lats · Biceps",
+   "cue": "Loop a band under the feet for assistance"
+  },
+  "chest-supp-row": {
+   "name": "Chest-supported dumbbell row",
+   "group": "back_biceps",
+   "type": "compound",
+   "muscles": "Mid-back · Lats · Biceps",
+   "cue": "Chest on an incline bench, row to hips"
+  },
+  "db-curl": {
+   "name": "Dumbbell curl",
+   "group": "back_biceps",
+   "type": "isolation",
+   "muscles": "Biceps",
+   "cue": "Curl without swinging the torso"
+  },
+  "hammer-curl": {
+   "name": "Hammer curl",
+   "group": "back_biceps",
+   "type": "isolation",
+   "muscles": "Biceps · Brachialis · Forearms",
+   "cue": "Neutral grip, thumbs up throughout"
+  },
+  "front-squat": {
+   "name": "Front squat",
+   "group": "legs_glutes",
+   "type": "compound",
+   "muscles": "Quads · Glutes · Core",
+   "cue": "Bar on front delts, elbows high, upright"
+  },
+  "goblet-squat": {
+   "name": "Goblet squat",
+   "group": "legs_glutes",
+   "type": "compound",
+   "muscles": "Quads · Glutes · Core",
+   "cue": "Hold one dumbbell at the chest, sit down"
+  },
+  "bulgarian-split-squat": {
+   "name": "Bulgarian split squat",
+   "group": "legs_glutes",
+   "type": "compound",
+   "muscles": "Quads · Glutes",
+   "cue": "Rear foot on bench, drop the back knee"
+  },
+  "reverse-lunge": {
+   "name": "Reverse lunge",
+   "group": "legs_glutes",
+   "type": "compound",
+   "muscles": "Quads · Glutes",
+   "cue": "Step back, lower the back knee, drive up"
+  },
+  "nordic-curl": {
+   "name": "Nordic hamstring curl",
+   "group": "legs_glutes",
+   "type": "isolation",
+   "muscles": "Hamstrings",
+   "cue": "Anchor ankles, lower slowly, resist"
+  },
+  "glute-ham-raise": {
+   "name": "Glute-ham raise",
+   "group": "legs_glutes",
+   "type": "isolation",
+   "muscles": "Hamstrings · Glutes",
+   "cue": "Anchor feet, extend and pull back up"
+  },
+  "single-leg-calf": {
+   "name": "Single-leg calf raise",
+   "group": "legs_glutes",
+   "type": "isolation",
+   "muscles": "Calves",
+   "cue": "One leg, full stretch and squeeze"
+  },
+  "db-calf-raise": {
+   "name": "Dumbbell calf raise",
+   "group": "legs_glutes",
+   "type": "isolation",
+   "muscles": "Calves",
+   "cue": "Hold dumbbells, rise onto the toes"
+  },
+  "hollow-hold": {
+   "name": "Hollow-body hold",
+   "group": "core",
+   "type": "isolation",
+   "muscles": "Abs · Hip flexors",
+   "cue": "Lower back pressed down, legs and arms extended"
+  },
+  "dead-bug": {
+   "name": "Dead bug",
+   "group": "core",
+   "type": "isolation",
+   "muscles": "Abs · Core stability",
+   "cue": "Extend opposite arm and leg, back flat"
+  },
+  "side-plank": {
+   "name": "Side plank",
+   "group": "core",
+   "type": "isolation",
+   "muscles": "Obliques · Core",
+   "cue": "Stack the feet, hips high, hold"
+  }
+ }
+}
