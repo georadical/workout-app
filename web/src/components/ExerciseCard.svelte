@@ -8,7 +8,7 @@
   import { Badge } from '$lib/components/ui/badge';
   import Play from '@lucide/svelte/icons/play';
   import X from '@lucide/svelte/icons/x';
-  import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+  import Plus from '@lucide/svelte/icons/plus';
   import { cn } from '$lib/utils';
   import EquipIcon from './EquipIcon.svelte';
   import SetLogger from './SetLogger.svelte';
@@ -18,16 +18,26 @@
   const ex = $derived(P.exercises[it.exerciseId] || { name: it.exerciseId });
   const rx = $derived(rxParts(it));
   let open = $state(false);
-  let last = $state<Rec | undefined>();
+  let logs = $state<Rec[]>([]);
 
-  $effect(() => { app.version; getLogs(app.recKey(it)).then((l) => (last = latest(l))); });
+  $effect(() => { app.version; const k = app.recKey(it); getLogs(k).then((l) => (logs = l)); });
+  /** this date's record (the sets shown on the card) */
+  const cur = $derived(logs.find((r) => r.date === app.date));
+  /** most recent earlier session, shown as reference only */
+  const last = $derived(latest(logs.filter((r) => r.date! < app.date && r.sets?.length)));
 
-  const lastText = $derived.by(() => {
-    if (!last) return '';
-    const t = exType(it);
-    if (last.type === 'bw') return (last.sets || []).map((st: any) => fmtBwSet(st, last!.unit || 'kg')).join(' · ');
-    return (last.sets || []).map((st: any) => (t === 'weight' ? `${st.w || 0}${last!.unit || 'kg'}×${st.r || 0}` : t === 'amrap' ? `${st.r || 0}` : `${st.sec || 0}s`)).join(' · ');
-  });
+  const t = $derived(exType(it));
+  function fmtSet(st: any, unit: string) {
+    if (t === 'bw' || st.m) return fmtBwSet(st, unit);
+    return t === 'weight' ? `${st.w ?? 0}${unit}×${st.r ?? 0}` : t === 'amrap' ? `${st.r ?? 0}` : `${st.sec ?? 0}s`;
+  }
+  const lastText = $derived(last ? (last.sets || []).map((st: any) => fmtSet(st, last!.unit || 'kg')).join(' · ') : '');
+  function removeSet(i: number) {
+    if (!cur) return;
+    const sets = [...cur.sets]; sets.splice(i, 1);
+    const ts = Date.now();
+    app.save({ ...cur, sets, ts, updatedAt: ts });
+  }
 </script>
 
 <Card.Root class={cn('ex mb-3 overflow-hidden', extra && 'ex-add border-success/25')} data-i={extra ? undefined : index} data-a={extra ? addIdx : undefined}>
@@ -50,8 +60,22 @@
       </div>
     </div>
   </Card.Header>
-  <Card.Footer>
-    <Button variant="outline" class="logbtn flex-1 text-xs uppercase tracking-[.04em]" onclick={() => (open = !open)}><ClipboardList />Log sets</Button>
+  {#if cur?.sets?.length}
+    <ol class="sets mx-4 mb-3 space-y-1.5">
+      {#each cur.sets as st, i (i)}
+        <li class="logged-set tabular flex items-center gap-2 rounded-md bg-secondary px-3 py-1.5 text-sm">
+          <span class="w-12 shrink-0 text-[11px] font-bold uppercase text-muted-foreground">Set {i + 1}</span>
+          <span class="flex-1 font-semibold">{fmtSet(st, cur.unit || 'kg')}</span>
+          <button class="rmset -mr-1 flex size-8 items-center justify-center rounded text-dim hover:text-destructive" onclick={() => removeSet(i)} aria-label="Delete set {i + 1}"><X class="size-4" /></button>
+        </li>
+      {/each}
+    </ol>
+  {/if}
+  {#if open}
+    <div class="log open border-t px-3.5 py-3"><SetLogger {it} {cur} onclose={() => (open = false)} /></div>
+  {/if}
+  <Card.Footer class={cn(open && 'hidden')}>
+    <Button variant="outline" class="logbtn flex-1 text-xs uppercase tracking-[.04em]" onclick={() => (open = true)}><Plus />Add work</Button>
     {#if extra}
       <Button variant="outline" size="icon" class="rmbtn h-11 w-11 text-destructive" onclick={() => app.removeAdd(addIdx!)} aria-label="Remove"><X /></Button>
     {/if}
@@ -59,7 +83,4 @@
       <Button variant="outline" size="icon" class="h-11 w-11" href={ex.videoUrl} target="_blank" rel="noopener" aria-label="Technique video"><Play /></Button>
     {/if}
   </Card.Footer>
-  {#if open}
-    <div class="log open border-t px-3.5 py-3"><SetLogger {it} /></div>
-  {/if}
 </Card.Root>

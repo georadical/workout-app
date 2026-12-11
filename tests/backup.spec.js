@@ -12,14 +12,12 @@ test('export then import into a fresh install restores logs and settings', async
   await openApp(a);
   const card = a.locator('#content .ex').nth(1); // bench
   await card.locator('.logbtn').click();
-  await card.locator('.setrow .w').first().fill('70');
-  await card.locator('.setrow .r').first().fill('6');
   await card.locator('.ut[data-u="lb"]').click();            // per-exercise unit setting (__units__)
-  await expect(card.locator('.ut[data-u="lb"]')).toHaveClass(/on/); // panel re-rendered
-  await card.locator('.setrow .w').first().fill('150');
-  await card.locator('.setrow .r').first().fill('6');
-  await card.locator('.save').click();
-  await expect(card.locator('.save')).toHaveText(/Saved/);
+  await expect(card.locator('.ut[data-u="lb"]')).toHaveClass(/on/);
+  await card.locator('.set-form .w').fill('150');
+  await card.locator('.set-form .r').fill('6');
+  await card.locator('.set-form .save').click();
+  await expect(card.locator('.logged-set')).toHaveCount(1);
   const before = await dbRecords(a);
 
   await a.locator('#gearBtn').click();
@@ -39,7 +37,7 @@ test('export then import into a fresh install restores logs and settings', async
   expect((await dbRecords(b)).filter(r => r.type)).toHaveLength(0);
   await b.locator('#gearBtn').click();
   await b.locator('#importFile').setInputFiles(file);
-  await expect(b.locator('#content .ex').nth(1).locator('.ex-last')).toContainText('150lb×6');
+  await expect(b.locator('#content .ex').nth(1).locator('.logged-set')).toContainText('150lb×6');
   const after = await dbRecords(b);
   const strip = rs => rs.map(r => r.id).sort();
   expect(strip(after)).toEqual(expect.arrayContaining(strip(before)));

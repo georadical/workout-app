@@ -1,6 +1,6 @@
 // Key flows of Recomp 4·D (phase 1 safety net before any refactor or sync work).
 const { test, expect } = require('@playwright/test');
-const { openApp, dbRecords, today } = require('./helpers');
+const { openApp, dbRecords, today, addSet } = require('./helpers');
 
 test('app loads: phases, sessions and 6 exercises, no JS errors', async ({ page }) => {
   const errors = await openApp(page);
@@ -15,17 +15,17 @@ test('app loads: phases, sessions and 6 exercises, no JS errors', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('log weight sets, saved to IndexedDB and shown after reload', async ({ page }) => {
+test('add work set by set, saved to IndexedDB and shown after reload', async ({ page }) => {
   const errors = await openApp(page);
   const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
+  await expect(card.locator('.logged-set')).toHaveCount(0); // starts empty
   await card.locator('.logbtn').click();
-  const rows = card.locator('.setrow');
-  await rows.nth(0).locator('.w').fill('60');
-  await rows.nth(0).locator('.r').fill('8');
-  await rows.nth(1).locator('.w').fill('60');
-  await rows.nth(1).locator('.r').fill('7');
-  await card.locator('.save').click();
-  await expect(card.locator('.save')).toHaveText(/Saved/);
+  await expect(card.locator('.set-form .setrow')).toHaveCount(1); // one set at a time
+  await card.locator('.set-form .cancel').click();
+  await addSet(card, { w: 60, r: 8 });
+  await expect(card.locator('.logged-set')).toHaveText([/Set 1\s*60kg×8/]);
+  await addSet(card, { w: 60, r: 7 });
+  await expect(card.locator('.logged-set')).toHaveCount(2);
 
   const d = await today(page);
   const recs = (await dbRecords(page)).filter(r => r.type === 'weight');
@@ -33,34 +33,56 @@ test('log weight sets, saved to IndexedDB and shown after reload', async ({ page
   expect(recs[0]).toMatchObject({ date: d, unit: 'kg', sets: [{ w: 60, r: 8 }, { w: 60, r: 7 }] });
   expect(recs[0].id).toBe(`${recs[0].key}:${d}`);
 
+  // Reload: today has work in session A, so it opens directly with the logged sets.
   await page.reload();
-  await expect(page.locator('#content .ex').nth(1).locator('.ex-last')).toContainText('60kg×8');
+  await expect(page.locator('#content .ex').nth(1).locator('.logged-set')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 
-test('second save the same day replaces the first (correction)', async ({ page }) => {
+test('delete a logged set', async ({ page }) => {
   await openApp(page);
-  const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
-  await card.locator('.logbtn').click();
-  await card.locator('.setrow .r').first().fill('5');
-  await card.locator('.setrow .w').first().fill('50');
-  await card.locator('.save').click();
-  await expect(card.locator('.save')).toHaveText(/Saved/);
-  await card.locator('.setrow .w').first().fill('55');
-  await card.locator('.save').click();
-  await expect(card.locator('.save')).toHaveText(/Saved/);
+  const card = page.locator('#content .ex').nth(1);
+  await addSet(card, { w: 50, r: 5 });
+  await addSet(card, { w: 55, r: 5 });
+  await card.locator('.logged-set').first().locator('.rmset').click();
+  await expect(card.locator('.logged-set')).toHaveText([/Set 1\s*55kg×5/]);
   const recs = (await dbRecords(page)).filter(r => r.type === 'weight');
   expect(recs).toHaveLength(1);
-  expect(recs[0].sets[0].w).toBe(55);
+  expect(recs[0].sets).toEqual([{ w: 55, r: 5 }]);
 });
 
-test('empty save stores nothing', async ({ page }) => {
+test('empty set is not saved', async ({ page }) => {
   await openApp(page);
-  const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
+  const card = page.locator('#content .ex').nth(1);
   await card.locator('.logbtn').click();
-  await card.locator('.save').click();
-  await expect(card.locator('.save')).toHaveText('Nothing to save');
+  await card.locator('.set-form .save').click();
+  await expect(card.locator('.set-form')).toContainText('Fill in the set first');
   expect((await dbRecords(page)).filter(r => r.type)).toHaveLength(0);
+});
+
+test('pick an earlier date: empty session, previous work only as "last"', async ({ page }) => {
+  await openApp(page);
+  // log on yesterday
+  await page.locator('#dateBar [aria-label="Previous day"]').click();
+  await expect(page.locator('#dateLabel')).toContainText('Yesterday');
+  await expect(page.locator('#pickSession')).toBeVisible(); // nothing logged that day yet
+  await page.locator('#tabs .tab').first().click();
+  const card = page.locator('#content .ex').nth(1);
+  await addSet(card, { w: 60, r: 8 });
+  const recs = (await dbRecords(page)).filter(r => r.type === 'weight');
+  expect(recs[0].date).not.toBe(await today(page));
+  // back to today: session must be picked, exercises start empty
+  await page.locator('#dateBar [aria-label="Next day"]').click();
+  await expect(page.locator('#dateLabel')).toContainText('Today');
+  await expect(page.locator('#pickSession')).toBeVisible();
+  await page.locator('#tabs .tab').first().click();
+  await expect(card.locator('.logged-set')).toHaveCount(0);
+  await expect(card.locator('.ex-last')).toContainText('60kg×8');
+  await card.locator('.logbtn').click();
+  await expect(card.locator('.set-form .w')).toHaveValue('');
+  // going back to yesterday opens session A with its sets
+  await page.locator('#dateBar [aria-label="Previous day"]').click();
+  await expect(card.locator('.logged-set')).toHaveCount(1);
 });
 
 test('cardio tab: form adapts to modality and estimates calories', async ({ page }) => {
@@ -137,11 +159,7 @@ test('log body metrics from the dashboard', async ({ page }) => {
 test('adherence counts today after logging an exercise', async ({ page }) => {
   await openApp(page);
   const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
-  await card.locator('.logbtn').click();
-  await card.locator('.setrow .w').first().fill('40');
-  await card.locator('.setrow .r').first().fill('10');
-  await card.locator('.save').click();
-  await expect(card.locator('.save')).toHaveText(/Saved/);
+  await addSet(card, { w: 40, r: 10 });
   await page.locator('.nav-tab[data-tab="habits"]').click();
   await expect(page.locator('#stWeek')).toHaveText('1');
   await expect(page.locator('#stStreak')).toHaveText('1');
@@ -198,11 +216,7 @@ test('add an extra exercise for today and remove it', async ({ page }) => {
 test('classic version is still available with the same data', async ({ page }) => {
   await openApp(page);
   const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
-  await card.locator('.logbtn').click();
-  await card.locator('.setrow .w').first().fill('42');
-  await card.locator('.setrow .r').first().fill('9');
-  await card.locator('.save').click();
-  await expect(card.locator('.save')).toHaveText(/Saved/);
+  await addSet(card, { w: 42, r: 9 });
   await page.goto('/classic.html');
   await expect(page.locator('#content .ex').nth(1).locator('.ex-last')).toContainText('42kg×9');
 });

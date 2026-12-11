@@ -5,6 +5,9 @@ async function openApp(page) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/workout.html');
+  // Flow: date (today by default) -> session -> exercises
+  await expect(page.locator('#pickSession')).toBeVisible();
+  await page.locator('#tabs .tab').first().click();
   await expect(page.locator('#content .ex').first()).toBeVisible();
   return errors;
 }
@@ -26,4 +29,16 @@ function today(page) {
   return page.evaluate(() => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); });
 }
 
-module.exports = { openApp, dbRecords, today };
+/** "Add work" on a card: fill ONE set and save it. mode = BW mode (bw|band|machine|add). */
+async function addSet(card, { w, r, sec, mode } = {}) {
+  await card.locator('.logbtn').click();
+  const f = card.locator('.set-form');
+  if (mode) await f.locator(`.mode-tog [data-m="${mode}"]`).click();
+  if (w != null) await f.locator('.w').fill(String(w));
+  if (r != null) await f.locator('.r').fill(String(r));
+  if (sec != null) await f.locator('.sec').fill(String(sec));
+  await f.locator('.save').click();
+  await expect(f).toHaveCount(0);
+}
+
+module.exports = { openApp, dbRecords, today, addSet };
