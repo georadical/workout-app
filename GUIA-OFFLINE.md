@@ -36,16 +36,14 @@ Probado en Chromium: la app se instala en caché y recarga sin conexión, sin er
 - Sube el número de `VERSION` en `sw.js` (`v1` → `v2`) si cambias íconos o el manifest.
 - La app instalada toma el `workout.html` nuevo la próxima vez que la abras con conexión.
 
-## Copia en el servidor
+## Sincronización con el servidor
 
-1. Exporta el respaldo en la app (⚙ → *Export backup*).
-2. Abre `https://<tu-url>/upload.html`, pega el `SYNC_TOKEN`, elige el archivo y pulsa **Subir respaldo**. Subirlo varias veces no duplica nada: por cada registro gana la versión más nueva.
-3. **Ver estado del servidor** muestra cuántos registros hay. **Descargar copia del servidor** te da un respaldo con el mismo formato que el de la app, que puedes importar.
+1. En la app: ⚙ → *Sync with server* → pega tu `SYNC_TOKEN` → **Save**. Solo una vez por dispositivo.
+2. Desde ahí la app guarda en el teléfono y sube los cambios sola cuando hay conexión; sin conexión los guarda y los sube al volver. En ⚙ ves *Synced ✓ hh:mm* o cuántos cambios quedan pendientes.
+3. En otro dispositivo, pega el mismo token y baja todo.
 4. En Railway, pestaña *Backups* del volumen: activa copias diaria y semanal.
-
-Por ahora la app no sincroniza sola: eso es la fase 3. Hasta entonces, sube el respaldo de vez en cuando.
 
 ## Lo que esto no resuelve
 
 - Si borras el ícono de inicio, iOS borra sus datos. Sigue exportando respaldos de vez en cuando.
-- El respaldo y la subida al servidor son manuales hasta la fase 3 (sincronización automática).
+- La sincronización corre con la app abierta (iOS no permite sincronizar en segundo plano).
