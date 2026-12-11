@@ -1,4 +1,6 @@
 // Phase 3: automatic sync between devices through the server (/api/changes).
+// Both browser projects share one test server, so each project uses its own
+// weights and the checks look for those sets rather than exact records.
 const { test, expect } = require('@playwright/test');
 const { openApp, dbRecords, addSet } = require('./helpers');
 
@@ -12,16 +14,19 @@ async function connect(page, token = TOKEN) {
 }
 const closeSheet = page => page.keyboard.press('Escape');
 const byId = async (page, id) => (await dbRecords(page)).find(r => r.id === id);
+const hasSet = (rec, w) => !!rec?.sets?.some(st => st.w === w);
+const W = testInfo => (testInfo.project.name === 'chromium' ? 100 : 200);
 
-test('a set logged on one device shows up on another', async ({ browser }) => {
+test('a set logged on one device shows up on another', async ({ browser }, testInfo) => {
+  const w1 = W(testInfo) + 1.5, w2 = W(testInfo) + 2.5;
   const a = await (await browser.newContext()).newPage();
   await openApp(a);
   await connect(a);
   await expect(a.locator('#syncStatus')).toContainText('Synced ✓');
   await closeSheet(a);
   const card = a.locator('#content .ex').nth(1);
-  await addSet(card, { w: 101.5, r: 3 });
-  const rec = (await dbRecords(a)).find(r => r.type === 'weight' && r.sets?.[0]?.w === 101.5);
+  await addSet(card, { w: w1, r: 3 });
+  const rec = (await dbRecords(a)).find(r => r.type === 'weight' && hasSet(r, w1));
   expect(rec.updatedAt).toBeGreaterThan(0);
   // pushed automatically shortly after saving
   await a.locator('#gearBtn').click();
@@ -31,21 +36,22 @@ test('a set logged on one device shows up on another', async ({ browser }) => {
   await openApp(b);
   await connect(b);
   await expect(b.locator('#syncStatus')).toContainText('Synced ✓');
-  expect((await byId(b, rec.id)).sets).toEqual([{ w: 101.5, r: 3 }]);
+  expect(hasSet(await byId(b, rec.id), w1)).toBe(true);
   await closeSheet(b);
   await b.reload();  // today now has work in that session, so it opens with the synced set
-  await expect(b.locator('#content .ex').nth(1).locator('.logged-set')).toHaveText([/101\.5kg×3/]);
+  await expect(b.locator('#content .ex').nth(1).locator('.logged-set').filter({ hasText: `${w1}kg×3` })).toHaveCount(1);
 
   // the newest edit wins: B adds a set, A picks it up on its next sync
-  await addSet(b.locator('#content .ex').nth(1), { w: 102.5, r: 2 });
-  await expect.poll(async () => (await byId(b, rec.id)).sets.length).toBe(2);
+  await addSet(b.locator('#content .ex').nth(1), { w: w2, r: 2 });
+  await expect.poll(async () => hasSet(await byId(b, rec.id), w2)).toBe(true);
   await b.locator('#gearBtn').click();
   await expect(b.locator('#syncStatus')).toHaveText(/^Synced ✓ [^·]+$/, { timeout: 10_000 }); // B pushed
   await a.locator('#syncNow').click();
-  await expect.poll(async () => (await byId(a, rec.id))?.sets?.length, { timeout: 10_000 }).toBe(2);
+  await expect.poll(async () => hasSet(await byId(a, rec.id), w2), { timeout: 10_000 }).toBe(true);
 });
 
-test('works offline and catches up when the connection returns', async ({ browser }) => {
+test('works offline and catches up when the connection returns', async ({ browser }, testInfo) => {
+  const w = W(testInfo) + 3.5;
   const ctx = await browser.newContext();
   const a = await ctx.newPage();
   await openApp(a);
@@ -54,17 +60,17 @@ test('works offline and catches up when the connection returns', async ({ browse
   await closeSheet(a);
 
   await ctx.setOffline(true);
-  await addSet(a.locator('#content .ex').nth(2), { w: 33.5, r: 4 });
+  await addSet(a.locator('#content .ex').nth(2), { w, r: 4 });
   await a.locator('#gearBtn').click();
   await expect(a.locator('#syncStatus')).toContainText('1 pending', { timeout: 10_000 });
 
   await ctx.setOffline(false);
   await a.locator('#syncNow').click();
   await expect(a.locator('#syncStatus')).toHaveText(/^Synced ✓ [^·]+$/, { timeout: 10_000 });
-  const rec = (await dbRecords(a)).find(r => r.sets?.[0]?.w === 33.5);
+  const rec = (await dbRecords(a)).find(r => hasSet(r, w));
   const res = await a.request.get(`/api/changes?since=0`, { headers: { Authorization: `Bearer ${TOKEN}` } });
   const server = (await res.json()).records.find(r => r.id === rec.id);
-  expect(server.sets).toEqual([{ w: 33.5, r: 4 }]);
+  expect(hasSet(server, w)).toBe(true);
 });
 
 test('a wrong token is reported and nothing breaks', async ({ page }) => {
