@@ -9,10 +9,11 @@
   "age": 40,
   "principles": [
    "Double progression: add reps to top of range first, then weight",
-   "RIR 1-3 on hypertrophy, RIR 0-1 on top strength set",
+   "RIR 1-3 on hypertrophy work, RIR 1 on heavy compounds (no grinders)",
    "Protein 1.8-2.2 g/kg body weight",
    "Slight deficit (-200 to -300 kcal/day) for recomp",
    "Fasted weigh-in 3-4 mornings/week, trust the weekly average",
+   "Zone 2: two 25-30 min sessions per week + 8,000-10,000 steps a day",
    "Sleep 7+ hours",
    "Honour rest times to the second"
   ],
@@ -189,12 +190,33 @@
    "cue": "Maintain a stable split stance",
    "videoUrl": "https://m.youtube.com/results?search_query=walking+dumbbell+lunges+proper+form"
   },
+  "bulgarian-split-squat": {
+   "name": "Bulgarian split squat",
+   "group": "legs_glutes",
+   "muscles": "Quads · Glutes",
+   "cue": "Rear foot on bench, drop the back knee",
+   "videoUrl": "https://m.youtube.com/results?search_query=bulgarian+split+squat+proper+form"
+  },
   "leg-curl": {
    "name": "Machine leg curl",
    "group": "legs_glutes",
    "muscles": "Hamstrings",
    "cue": "Squeeze the hamstrings at the top",
    "videoUrl": "https://m.youtube.com/results?search_query=machine+leg+curl+proper+form"
+  },
+  "rdl": {
+   "name": "Romanian deadlift",
+   "group": "legs_glutes",
+   "muscles": "Hamstrings · Glutes · Lower back",
+   "cue": "Push hips back, slight knee bend, flat back",
+   "videoUrl": "https://m.youtube.com/results?search_query=romanian+deadlift+proper+form"
+  },
+  "hip-thrust": {
+   "name": "Barbell hip thrust",
+   "group": "legs_glutes",
+   "muscles": "Glutes · Hamstrings",
+   "cue": "Chin tucked, lock out with the glutes, not the low back",
+   "videoUrl": "https://m.youtube.com/results?search_query=barbell+hip+thrust+proper+form"
   },
   "calf": {
    "name": "Standing calf raises",
@@ -272,7 +294,10 @@
     "squat",
     "leg-press",
     "lunge",
+    "bulgarian-split-squat",
     "leg-curl",
+    "rdl",
+    "hip-thrust",
     "calf"
    ]
   },
@@ -299,8 +324,8 @@
    "focus": "Chest · Shoulders · Triceps",
    "cardio": {
     "type": "LISS",
-    "protocol": "LISS · Zone 2 · 10 min",
-    "description": "Incline treadmill walk or easy bike · HR in Zone 2 · conversational pace",
+    "protocol": "LISS · Zone 2 · 25-30 min",
+    "description": "Incline treadmill walk or easy bike · HR in Zone 2 · conversational pace · after lifting or on a rest day",
     "logFields": [
      "min",
      "avgHr"
@@ -312,8 +337,8 @@
    "focus": "Back · Biceps · Hamstrings",
    "cardio": {
     "type": "LISS",
-    "protocol": "LISS · Zone 2 · 15 min",
-    "description": "Bike / elliptical / treadmill walk · HR in Zone 2 · good post-deadlift recovery",
+    "protocol": "LISS · Zone 2 · 25-30 min",
+    "description": "Bike / elliptical / treadmill walk · HR in Zone 2 · after lifting or on a rest day",
     "logFields": [
      "min",
      "avgHr"
@@ -322,7 +347,7 @@
   },
   "C": {
    "title": "Legs + Core",
-   "focus": "Quadriceps · Glutes · Core",
+   "focus": "Quads · Hamstrings · Glutes · Core",
    "cardio": {
     "type": "COOLDOWN",
     "protocol": "Gentle walk · 5-10 min · optional",
@@ -335,11 +360,11 @@
   },
   "D": {
    "title": "Mixed + HIIT",
-   "focus": "Upper hypertrophy · Calisthenics · HIIT",
+   "focus": "Upper hypertrophy · Legs · HIIT",
    "cardio": {
     "type": "HIIT",
     "protocol": "HIIT · 10 × 30s ON / 30s OFF · Z4-Z5",
-    "description": "Assault bike / rower / treadmill · go all-out on work intervals · once a week, no more",
+    "description": "Bike / rower (not running after leg work) · go all-out on work intervals · once a week, no more",
     "logFields": [
      "modality",
      "peakHr"
@@ -523,15 +548,15 @@
        "notes": null
       },
       {
-       "exerciseId": "lunge",
+       "exerciseId": "rdl",
        "sets": 3,
        "repRange": [
-        12,
-        12
+        8,
+        10
        ],
        "rir": "2-3",
-       "restSec": 90,
-       "notes": "12 reps per leg"
+       "restSec": 120,
+       "notes": "Stop when hips stop moving back — hamstrings, not low back"
       },
       {
        "exerciseId": "calf",
@@ -570,7 +595,7 @@
      "work": [
       {
        "exerciseId": "incline-db",
-       "sets": 4,
+       "sets": 3,
        "repRange": [
         10,
         12
@@ -591,25 +616,36 @@
        "notes": null
       },
       {
-       "exerciseId": "db-row",
+       "exerciseId": "bulgarian-split-squat",
        "sets": 3,
        "repRange": [
         10,
         12
        ],
-       "rir": "1-2",
-       "restSec": 60,
+       "rir": "2-3",
+       "restSec": 90,
+       "notes": "Reps per leg"
+      },
+      {
+       "exerciseId": "hip-thrust",
+       "sets": 3,
+       "repRange": [
+        10,
+        12
+       ],
+       "rir": "2-3",
+       "restSec": 90,
        "notes": null
       },
       {
-       "exerciseId": "db-press-seated",
+       "exerciseId": "lat-raise",
        "sets": 3,
        "repRange": [
-        10,
-        12
+        12,
+        15
        ],
-       "rir": "1-2",
-       "restSec": 75,
+       "rir": "2-3",
+       "restSec": 60,
        "notes": null
       },
       {
@@ -810,15 +846,15 @@
        "notes": null
       },
       {
-       "exerciseId": "lunge",
+       "exerciseId": "rdl",
        "sets": 3,
        "repRange": [
-        10,
-        10
+        6,
+        8
        ],
        "rir": "1-2",
-       "restSec": 90,
-       "notes": "10 reps per leg"
+       "restSec": 120,
+       "notes": "Stop when hips stop moving back — hamstrings, not low back"
       },
       {
        "exerciseId": "calf",
@@ -857,7 +893,7 @@
      "work": [
       {
        "exerciseId": "incline-db",
-       "sets": 4,
+       "sets": 3,
        "repRange": [
         8,
         10
@@ -878,25 +914,36 @@
        "notes": null
       },
       {
-       "exerciseId": "db-row",
+       "exerciseId": "bulgarian-split-squat",
        "sets": 3,
        "repRange": [
         8,
         10
        ],
        "rir": "1-2",
-       "restSec": 60,
+       "restSec": 90,
+       "notes": "Reps per leg"
+      },
+      {
+       "exerciseId": "hip-thrust",
+       "sets": 3,
+       "repRange": [
+        8,
+        10
+       ],
+       "rir": "1-2",
+       "restSec": 90,
        "notes": null
       },
       {
-       "exerciseId": "db-press-seated",
+       "exerciseId": "lat-raise",
        "sets": 3,
        "repRange": [
-        8,
-        10
+        10,
+        12
        ],
        "rir": "1-2",
-       "restSec": 75,
+       "restSec": 60,
        "notes": null
       },
       {
@@ -922,8 +969,8 @@
   "M3": {
    "code": "M3",
    "name": "Realisation",
-   "description": "Peak strength · RIR 0-1 · Wk 4 = DELOAD (volume −50%, intensity −20%)",
-   "defaultRir": "0-1",
+   "description": "Strength focus · compounds 4-6 reps @ RIR 1 · Wk 4 = DELOAD (volume −50%, intensity −20%)",
+   "defaultRir": "1",
    "durationWeeks": 4,
    "deloadWeek": 4,
    "sessions": {
@@ -933,10 +980,10 @@
        "exerciseId": "bench",
        "sets": 4,
        "repRange": [
-        3,
-        5
+        4,
+        6
        ],
-       "rir": "0-1",
+       "rir": "1",
        "restSec": 240,
        "restLabel": "3-4 min",
        "notes": null
@@ -1004,21 +1051,21 @@
        "exerciseId": "deadlift",
        "sets": 4,
        "repRange": [
-        2,
-        3
+        4,
+        6
        ],
-       "rir": "0-1",
+       "rir": "1",
        "restSec": 240,
-       "notes": "PR territory"
+       "notes": "Leave 1 rep in the tank — no grinders"
       },
       {
        "exerciseId": "pullup",
        "sets": 4,
        "repRange": [
-        3,
-        5
+        4,
+        6
        ],
-       "rir": "0-1",
+       "rir": "1",
        "restSec": 180,
        "notes": null
       },
@@ -1075,10 +1122,10 @@
        "exerciseId": "squat",
        "sets": 4,
        "repRange": [
-        3,
-        5
+        4,
+        6
        ],
-       "rir": "0-1",
+       "rir": "1",
        "restSec": 240,
        "notes": null
       },
@@ -1095,15 +1142,15 @@
        "notes": null
       },
       {
-       "exerciseId": "lunge",
+       "exerciseId": "rdl",
        "sets": 3,
        "repRange": [
-        8,
+        6,
         8
        ],
-       "rir": "1-2",
-       "restSec": 90,
-       "notes": "8 reps per leg"
+       "rir": "1",
+       "restSec": 120,
+       "notes": "Stop when hips stop moving back — hamstrings, not low back"
       },
       {
        "exerciseId": "calf",
@@ -1142,7 +1189,7 @@
      "work": [
       {
        "exerciseId": "incline-db",
-       "sets": 4,
+       "sets": 3,
        "repRange": [
         6,
         8
@@ -1163,34 +1210,49 @@
        "notes": null
       },
       {
-       "exerciseId": "db-row",
+       "exerciseId": "bulgarian-split-squat",
        "sets": 3,
        "repRange": [
         6,
         8
        ],
        "rir": "1",
-       "restSec": 60,
+       "restSec": 90,
+       "notes": "Reps per leg"
+      },
+      {
+       "exerciseId": "hip-thrust",
+       "sets": 3,
+       "repRange": [
+        6,
+        8
+       ],
+       "rir": "1",
+       "restSec": 90,
        "notes": null
       },
       {
-       "exerciseId": "db-press-seated",
+       "exerciseId": "lat-raise",
        "sets": 3,
        "repRange": [
-        6,
-        8
+        10,
+        12
        ],
-       "rir": "1",
-       "restSec": 75,
+       "rir": "1-2",
+       "restSec": 60,
        "notes": null
       },
       {
        "exerciseId": "pullup",
        "sets": 3,
        "reps": "AMRAP",
-       "rir": "0",
+       "rir": "1",
        "restSec": 90,
-       "notes": "Superset with dips — 15-30s between, then rest 90s"
+       "notes": "Superset with dips — 15-30s between, then rest 90s",
+       "repRange": [
+        4,
+        6
+       ]
       },
       {
        "exerciseId": "dip",

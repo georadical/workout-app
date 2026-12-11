@@ -193,3 +193,19 @@ test('classic version is still available with the same data', async ({ page }) =
   await page.goto('/classic.html');
   await expect(page.locator('#content .ex').first().locator('.ex-last')).toContainText('42kg×9');
 });
+
+test('recomp program: legs twice a week and M3 compounds at 4-6 reps', async ({ page }) => {
+  const errors = await openApp(page);
+  // Session D: 7 exercises, includes the leg work
+  await page.locator('#tabs .tab').nth(3).click();
+  await expect(page.locator('#content .ex')).toHaveCount(7);
+  await expect(page.locator('#content .ex-name')).toContainText(['Bulgarian split squat', 'Barbell hip thrust', 'Lateral / side raises']);
+  // Session C: Romanian deadlift replaces lunges
+  await page.locator('#tabs .tab').nth(2).click();
+  await expect(page.locator('#content .ex').nth(2).locator('.ex-name')).toContainText('Romanian deadlift');
+  // M3 deadlift on B: 4-6 reps, RIR 1
+  await page.locator('#phases .phase').nth(2).click();
+  await page.locator('#tabs .tab').nth(1).click();
+  await expect(page.locator('#content .ex').first().locator('.ex-rx')).toContainText('4–6 @ RIR 1');
+  expect(errors).toEqual([]);
+});
