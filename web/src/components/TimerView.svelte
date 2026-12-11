@@ -34,17 +34,17 @@
       </Sheet.Close>
     </div>
 
-    <div class="mx-auto flex w-full max-w-[560px] min-h-0 flex-1 flex-col overflow-y-auto">
-      <div class="flex min-h-[40vh] shrink-0 flex-col items-center justify-center px-5 py-2">
+    <div class="mx-auto flex w-full max-w-[560px] min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-3 [&>*]:shrink-0">
+      <div class="flex flex-col items-center justify-center px-5 py-2">
         <div id="tTag" class="mb-1.5 h-5 text-[15px] font-bold uppercase tracking-[.28em] text-phase">{timer.tag}</div>
-        <div class="relative aspect-square w-[min(74vw,300px)] shrink-0">
+        <div class="relative aspect-square w-[min(74vw,300px,46dvh)]">
           <svg viewBox="0 0 100 100" class="size-full -rotate-90">
             <circle cx="50" cy="50" r="44" fill="none" stroke="var(--secondary)" stroke-width="9" />
             <circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="var(--phase)" stroke-width="9" stroke-linecap="round"
               stroke-dasharray={RING.toFixed(2)} stroke-dashoffset={(RING * (1 - timer.frac)).toFixed(1)} style="transition: stroke .4s" />
           </svg>
           <div class="absolute inset-0 flex flex-col items-center justify-center">
-            <div id="tTime" class={cn('tabular text-[clamp(52px,18vw,86px)] leading-none font-extrabold tracking-tight', timer.pulse && 'pulse-scale')}>{timer.time}</div>
+            <div id="tTime" class={cn('tabular text-[clamp(44px,min(18vw,13dvh),86px)] leading-none font-extrabold tracking-tight', timer.pulse && 'pulse-scale')}>{timer.time}</div>
             <div id="tRounds" class="tabular mt-3 text-xl font-medium text-muted-foreground">{timer.rounds}</div>
             <div id="tNext" class="mt-1 h-4 text-xs uppercase tracking-[.16em] text-dim">{timer.next}</div>
           </div>
@@ -76,7 +76,7 @@
               <div class="flex gap-2.5"><Stepper label="Prepare" bind:value={timer.int.prep} step={5} min={0} max={120} onchange={intChanged} /><Stepper label="Work" bind:value={timer.int.work} step={5} min={5} max={600} onchange={intChanged} /></div>
               <div class="flex gap-2.5"><Stepper label="Rest" bind:value={timer.int.rest} step={5} min={0} max={600} onchange={intChanged} /><Stepper label="Rounds" bind:value={timer.int.rounds} min={1} max={99} seconds={false} onchange={intChanged} /></div>
               <div class="flex gap-2.5"><Stepper label="Sets" bind:value={timer.int.sets} min={1} max={20} seconds={false} onchange={intChanged} /><Stepper label="Set rest" bind:value={timer.int.restSet} step={5} min={0} max={600} onchange={intChanged} /></div>
-              <div class="flex gap-2.5"><Stepper label="Cooldown" bind:value={timer.int.cooldown} step={5} min={0} max={600} onchange={intChanged} /><div class="flex-1"></div></div>
+              <div class="flex gap-2.5"><Stepper label="Cooldown" bind:value={timer.int.cooldown} step={5} min={0} max={600} onchange={intChanged} /><div class="min-w-0 flex-1 basis-0 border border-transparent px-3"></div></div>
               <div class="flex gap-2">
                 <Input id="timerName" placeholder="Name this timer" autocapitalize="words" bind:value={timerName} />
                 <Button id="saveTimerGo" variant="outline" onclick={() => { if (timer.saveTimer(timerName)) { timerSel = timerName.trim(); timerName = ''; } }}>Save</Button>
@@ -88,7 +88,7 @@
       {/if}
     </div>
 
-    <div class="mx-auto flex w-full max-w-[560px] gap-3 px-5 pt-1.5 pb-3">
+    <div class="mx-auto flex w-full max-w-[560px] gap-3 border-t px-5 pt-3 pb-3">
       <Button id="tReset" variant="outline" class="h-14 basis-[32%] rounded-2xl bg-card text-base font-extrabold uppercase tracking-[.08em]" onclick={() => timer.reset()}>Reset</Button>
       <Button id="tStart" class="h-14 flex-1 rounded-2xl bg-phase text-base font-extrabold uppercase tracking-[.08em] text-primary-foreground hover:bg-phase/90" onclick={() => timer.toggle()}>{startLabel}</Button>
     </div>
