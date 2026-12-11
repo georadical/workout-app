@@ -1,7 +1,8 @@
 <script lang="ts">
   import { P } from '$lib/catalog';
   import { allRecords, type Rec } from '$lib/db';
-  import { MEASURES, convW, round1, strengthByExercise, weightExerciseIds } from '$lib/logic';
+  import { BW_LOAD, MEASURES, convW, liftExerciseOf, round1, strengthByExercise, weightExerciseIds } from '$lib/logic';
+  import { latestBwKg } from '$lib/cardio';
   import { app } from '$lib/state.svelte';
   import * as Tabs from '$lib/components/ui/tabs';
   import { Button } from '$lib/components/ui/button';
@@ -24,10 +25,14 @@
   const name = (id: string) => P.exercises[id]?.name || id;
   const extraIds = $derived.by(() => {
     const logged = new Set<string>();
-    all.forEach((r) => { if (r.type === 'weight' && !String(r.key).startsWith('cardio:')) logged.add(String(r.key).split(':').slice(-1)[0]); });
+    all.forEach((r) => { const id = liftExerciseOf(r); if (id) logged.add(id); });
     return [...logged].filter((id) => !baseIds.includes(id)).sort((a, b) => name(a).localeCompare(name(b)));
   });
-  const lift = $derived(strengthByExercise(all, exId));
+  const isBw = $derived(BW_LOAD.has(exId));
+  const noBw = $derived(isBw && latestBwKg(all) == null);
+  // bodyweight exercises: e1RM uses bodyweight ± assist/added load; sessions with only band sets have no e1RM
+  const allLift = $derived(strengthByExercise(all, exId));
+  const lift = $derived(isBw ? allLift.filter((d) => d.e1rm > 0) : allLift);
   const lunit = $derived(lift.length ? lift[lift.length - 1].unit : 'kg');
   const best = $derived(lift.reduce((a, d) => Math.max(a, d.e1rm), 0));
   const fmtDelta = (v: number, u: string) => (v >= 0 ? '+' : '') + round1(v) + u;
@@ -55,10 +60,19 @@
         <StatBox value={best ? round1(best) + lunit : '—'} label="Best e1RM" />
         <StatBox value={lift.length > 1 ? fmtDelta(lift[lift.length - 1].e1rm - lift[0].e1rm, lunit) : '—'} label="Change" />
       </div>
-      <div class="mb-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">Estimated 1RM</div>
-      <LineChart series={lift.map((d) => ({ date: d.date, y: d.e1rm }))} unit={lunit} />
-      <div class="mb-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">Volume per session</div>
-      <LineChart series={lift.map((d) => ({ date: d.date, y: d.vol }))} unit={lunit} />
+      <div class="mb-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">Estimated 1RM{isBw ? ' (bodyweight ± load)' : ''}</div>
+      {#if noBw}
+        <div id="bwHint" class="mb-4 rounded-md border px-3 py-2 text-[13px] text-dim">Log your bodyweight in Body to see estimated strength for this exercise.</div>
+      {:else}
+        <LineChart series={lift.map((d) => ({ date: d.date, y: d.e1rm }))} unit={lunit} />
+      {/if}
+      {#if isBw}
+        <div class="mb-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">Total reps per session</div>
+        <LineChart series={allLift.map((d) => ({ date: d.date, y: d.reps }))} unit=" reps" />
+      {:else}
+        <div class="mb-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">Volume per session</div>
+        <LineChart series={lift.map((d) => ({ date: d.date, y: d.vol }))} unit={lunit} />
+      {/if}
     </Tabs.Content>
     <Tabs.Content value="body" id="paneBody">
       <Button id="bodyLogBtn" size="lg" class="mb-3.5 w-full" onclick={() => (bodyOpen = !bodyOpen)}><Plus />Log body today</Button>

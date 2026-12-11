@@ -10,7 +10,7 @@ test('export then import into a fresh install restores logs and settings', async
   const a = await ctxA.newPage();
   await a.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }); });
   await openApp(a);
-  const card = a.locator('#content .ex').first();
+  const card = a.locator('#content .ex').nth(1); // bench
   await card.locator('.logbtn').click();
   await card.locator('.setrow .w').first().fill('70');
   await card.locator('.setrow .r').first().fill('6');
@@ -39,7 +39,7 @@ test('export then import into a fresh install restores logs and settings', async
   expect((await dbRecords(b)).filter(r => r.type)).toHaveLength(0);
   await b.locator('#gearBtn').click();
   await b.locator('#importFile').setInputFiles(file);
-  await expect(b.locator('#content .ex').first().locator('.ex-last')).toContainText('150lb×6');
+  await expect(b.locator('#content .ex').nth(1).locator('.ex-last')).toContainText('150lb×6');
   const after = await dbRecords(b);
   const strip = rs => rs.map(r => r.id).sort();
   expect(strip(after)).toEqual(expect.arrayContaining(strip(before)));

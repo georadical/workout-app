@@ -17,7 +17,7 @@ test('app loads: phases, sessions and 6 exercises, no JS errors', async ({ page 
 
 test('log weight sets, saved to IndexedDB and shown after reload', async ({ page }) => {
   const errors = await openApp(page);
-  const card = page.locator('#content .ex').first();
+  const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
   await card.locator('.logbtn').click();
   const rows = card.locator('.setrow');
   await rows.nth(0).locator('.w').fill('60');
@@ -34,13 +34,13 @@ test('log weight sets, saved to IndexedDB and shown after reload', async ({ page
   expect(recs[0].id).toBe(`${recs[0].key}:${d}`);
 
   await page.reload();
-  await expect(page.locator('#content .ex').first().locator('.ex-last')).toContainText('60kg×8');
+  await expect(page.locator('#content .ex').nth(1).locator('.ex-last')).toContainText('60kg×8');
   expect(errors).toEqual([]);
 });
 
 test('second save the same day replaces the first (correction)', async ({ page }) => {
   await openApp(page);
-  const card = page.locator('#content .ex').first();
+  const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
   await card.locator('.logbtn').click();
   await card.locator('.setrow .r').first().fill('5');
   await card.locator('.setrow .w').first().fill('50');
@@ -56,7 +56,7 @@ test('second save the same day replaces the first (correction)', async ({ page }
 
 test('empty save stores nothing', async ({ page }) => {
   await openApp(page);
-  const card = page.locator('#content .ex').first();
+  const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
   await card.locator('.logbtn').click();
   await card.locator('.save').click();
   await expect(card.locator('.save')).toHaveText('Nothing to save');
@@ -136,7 +136,7 @@ test('log body metrics from the dashboard', async ({ page }) => {
 
 test('adherence counts today after logging an exercise', async ({ page }) => {
   await openApp(page);
-  const card = page.locator('#content .ex').first();
+  const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
   await card.locator('.logbtn').click();
   await card.locator('.setrow .w').first().fill('40');
   await card.locator('.setrow .r').first().fill('10');
@@ -184,21 +184,21 @@ test('add an extra exercise for today and remove it', async ({ page }) => {
 
 test('classic version is still available with the same data', async ({ page }) => {
   await openApp(page);
-  const card = page.locator('#content .ex').first();
+  const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
   await card.locator('.logbtn').click();
   await card.locator('.setrow .w').first().fill('42');
   await card.locator('.setrow .r').first().fill('9');
   await card.locator('.save').click();
   await expect(card.locator('.save')).toHaveText(/Saved/);
   await page.goto('/classic.html');
-  await expect(page.locator('#content .ex').first().locator('.ex-last')).toContainText('42kg×9');
+  await expect(page.locator('#content .ex').nth(1).locator('.ex-last')).toContainText('42kg×9');
 });
 
 test('recomp program: legs twice a week and M3 compounds at 4-6 reps', async ({ page }) => {
   const errors = await openApp(page);
-  // Session D: 7 exercises, includes the leg work
+  // Session D: skills + calisthenics + leg work
   await page.locator('#tabs .tab').nth(3).click();
-  await expect(page.locator('#content .ex')).toHaveCount(7);
+  await expect(page.locator('#content .ex')).toHaveCount(8);
   await expect(page.locator('#content .ex-name')).toContainText(['Bulgarian split squat', 'Barbell hip thrust', 'Lateral / side raises']);
   // Session C: Romanian deadlift replaces lunges
   await page.locator('#tabs .tab').nth(2).click();
@@ -206,6 +206,6 @@ test('recomp program: legs twice a week and M3 compounds at 4-6 reps', async ({ 
   // M3 deadlift on B: 4-6 reps, RIR 1
   await page.locator('#phases .phase').nth(2).click();
   await page.locator('#tabs .tab').nth(1).click();
-  await expect(page.locator('#content .ex').first().locator('.ex-rx')).toContainText('4–6 @ RIR 1');
+  await expect(page.locator('#content .ex').nth(1).locator('.ex-rx')).toContainText('4–6 @ RIR 1');
   expect(errors).toEqual([]);
 });

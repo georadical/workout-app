@@ -8,18 +8,49 @@ export function localDS(x: Date) {
 export const todayStr = () => localDS(new Date());
 export function defaultCycle() { const d = new Date(); return d.getFullYear() + '-Q' + (Math.floor(d.getMonth() / 3) + 1); }
 
-export type ExType = 'weight' | 'amrap' | 'time';
+export type ExType = 'weight' | 'amrap' | 'time' | 'bw';
+/** Bodyweight exercises that can be done at bodyweight, assisted or weighted. */
+export const BW_LOAD = new Set(['pullup', 'chinup', 'dip', 'pushup', 'pike-pushup', 'inverted-row', 'hanging-knee-raise', 'hanging-leg-raise', 'assisted-pullup']);
 export function exType(it: WorkItem): ExType {
+  if (it.reps && it.reps !== 'AMRAP' && !it.repRange) return 'time';
+  if (BW_LOAD.has(it.exerciseId)) return 'bw';
   if (it.reps === 'AMRAP') return 'amrap';
-  if (!it.repRange && it.reps) return 'time';
   return 'weight';
+}
+
+/* ---------- bodyweight sets ----------
+ * A `bw` record stores per set { m, r, w? }:
+ *   m = 'bw' (bodyweight) | 'band' (band assist, load unknown) | 'machine' (w = assist) | 'add' (w = added load)
+ *   w is in the record's `unit`. Effective load = bodyweight − assist | bodyweight + added. */
+export type BwMode = 'bw' | 'band' | 'machine' | 'add';
+export const BW_MODES: { m: BwMode; label: string; short: string }[] = [
+  { m: 'bw', label: 'Bodyweight', short: 'BW' },
+  { m: 'band', label: 'Band', short: 'Band' },
+  { m: 'machine', label: 'Machine', short: 'Assist' },
+  { m: 'add', label: 'Weighted', short: '+Load' },
+];
+export const modeHasLoad = (m: string) => m === 'machine' || m === 'add';
+export function fmtBwSet(st: any, unit: string) {
+  const r = st.r ?? 0;
+  if (st.m === 'add') return `+${st.w || 0}${unit}×${r}`;
+  if (st.m === 'machine') return `−${st.w || 0}${unit}×${r}`;
+  if (st.m === 'band') return `band×${r}`;
+  return `${r}`;
+}
+/** Bodyweight (kg) on a date: latest body record on or before it, else the earliest after it. */
+export function bwKgOn(all: Rec[], date: string): number | null {
+  const b = all.filter((r) => r.key === 'body' && r.m?.bw != null).sort((a, c) => (a.date! < c.date! ? -1 : a.date! > c.date! ? 1 : (a.ts ?? 0) - (c.ts ?? 0)));
+  if (!b.length) return null;
+  const before = b.filter((r) => r.date! <= date);
+  const r = before.length ? before[before.length - 1] : b[0];
+  return convW(r.m.bw, r.bwUnit || 'kg', 'kg');
 }
 /** Prescription text, split into main + secondary part like the classic `rxText`. */
 export function rxParts(it: WorkItem): { main: string; rest: string } {
   const t = exType(it);
   const rir = it.rir != null ? ` @ RIR ${it.rir}` : '';
   const rest = it.restLabel || it.restSec + 's';
-  if (t === 'amrap') return { main: `${it.sets} × AMRAP${rir}`, rest: ` · rest ${rest}` };
+  if (it.reps === 'AMRAP') return { main: `${it.sets} × AMRAP${rir}`, rest: ` · rest ${rest}` };
   if (t === 'time') return { main: `${it.sets} × ${it.reps}`, rest: ` · rest ${rest}` };
   const rr = it.repRange!;
   const r = rr[0] === rr[1] ? rr[0] : rr[0] + '–' + rr[1];
@@ -88,16 +119,27 @@ export const e1rm = (w: number, r: number | null) => w * (1 + (r || 0) / 30); //
 const LB_PER_KG = 2.20462;
 export const convW = (v: number, from: string, to: string) => (from === to ? v : to === 'lb' ? v * LB_PER_KG : v / LB_PER_KG);
 
-export type LiftPoint = { date: string; e1rm: number; vol: number; unit: string; ts: number };
+export type LiftPoint = { date: string; e1rm: number; vol: number; unit: string; ts: number; reps: number };
+const isLiftRec = (r: Rec) => (r.type === 'weight' || r.type === 'bw') && !String(r.key).startsWith('cardio:');
 export function strengthByExercise(all: Rec[], exId: string): LiftPoint[] {
-  const recs = all.filter((r) => r.type === 'weight' && String(r.key).split(':').slice(-1)[0] === exId && !String(r.key).startsWith('cardio:'));
+  const recs = all.filter((r) => isLiftRec(r) && String(r.key).split(':').slice(-1)[0] === exId);
   const byDate: Record<string, LiftPoint> = {};
   recs.forEach((r) => {
-    let best = 0, vol = 0;
+    let best = 0, vol = 0, reps = 0;
     const unit = r.unit || 'kg';
-    (r.sets || []).forEach((s: any) => { if (s.w != null) { best = Math.max(best, e1rm(s.w, s.r)); vol += (s.w || 0) * (s.r || 0); } });
+    // bodyweight sets: load = bodyweight ± w; band sets count reps only (assist unknown)
+    const bw = r.type === 'bw' ? bwKgOn(all, r.date!) : null;
+    const bwU = bw == null ? null : convW(bw, 'kg', unit);
+    (r.sets || []).forEach((s: any) => {
+      reps += s.r || 0;
+      let load: number | null = s.w ?? null;
+      if (r.type === 'bw') {
+        load = bwU == null || s.m === 'band' ? null : s.m === 'add' ? bwU + (s.w || 0) : s.m === 'machine' ? bwU - (s.w || 0) : bwU;
+      }
+      if (load != null) { best = Math.max(best, e1rm(load, s.r)); vol += load * (s.r || 0); }
+    });
     const cur = byDate[r.date!];
-    if (!cur || (r.ts ?? 0) > cur.ts) byDate[r.date!] = { date: r.date!, e1rm: best, vol, unit, ts: r.ts ?? 0 };
+    if (!cur || (r.ts ?? 0) > cur.ts) byDate[r.date!] = { date: r.date!, e1rm: best, vol, unit, ts: r.ts ?? 0, reps };
   });
   const out = Object.values(byDate).sort((a, b) => (a.date < b.date ? -1 : 1));
   if (out.length) {
@@ -106,10 +148,11 @@ export function strengthByExercise(all: Rec[], exId: string): LiftPoint[] {
   }
   return out;
 }
+export const liftExerciseOf = (r: Rec) => (isLiftRec(r) ? String(r.key).split(':').slice(-1)[0] : null);
 export function weightExerciseIds() {
   const ids = new Set<string>();
   Object.values(P.phases).forEach((ph) => Object.values(ph.sessions).forEach((s) => (s.work || []).forEach((it) => {
-    if (it.repRange && it.reps !== 'AMRAP') ids.add(it.exerciseId);
+    if ((it.repRange && it.reps !== 'AMRAP') || exType(it) === 'bw') ids.add(it.exerciseId);
   })));
   return [...ids];
 }

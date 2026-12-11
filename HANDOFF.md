@@ -35,6 +35,7 @@ Tipos de registro, todos en el mismo store:
 | Tipo | `key` | `id` | Campos |
 |---|---|---|---|
 | Fuerza | `{ciclo}:{fase}:{sesión}:{exId}` | `key:{fecha}` | `type` (`weight`/`amrap`/`time`), `sets[]` (`{w,r}`, `{r}` o `{sec}`), `unit` (kg/lb, solo weight), `date`, `ts` |
+| Fuerza con peso corporal (`BW_LOAD` en `logic.ts`: dominadas, fondos, flexiones, remo invertido, elevaciones colgado…) | igual que fuerza | igual que fuerza | `type: 'bw'`, `sets[]` = `{m, r, w?}` con `m` = `bw` (peso corporal), `band` (banda, asistencia desconocida), `machine` (`w` = kg de asistencia), `add` (`w` = lastre); `unit`, `updatedAt` |
 | Ejercicio agregado | `add:` + lo anterior | `key:{fecha}` | igual que fuerza |
 | Cardio (pestaña Cardio) | `cardio:log` | `cardio:log:{uuid}` (varios por día) | `modality` (`treadmill`/`bike`/`burpees`, ver `web/src/lib/cardio.ts`), `fields` (según modalidad: `min`, `km`, `speed`, `incline`, `vmax`, `watts`, `intensity`, `reps`, `peakHr`), `bwKg`, `kcal`, `kcalEst`, `kcalSrc` (`est`/`device`), `updatedAt` |
 | Cardio de circuito | `cardio:circuit:{ciclo}:{fase}:{sesión}` | `key:{fecha}` | `fields` (`min`, `modality` = nombre del circuito) |
@@ -167,3 +168,16 @@ Cambios en `web/src/lib/data/program.json` (y copia embebida en `classic.html`),
 - **Deltoide lateral:** elevaciones laterales 3 series en A + 3 en D = 6 por semana.
 
 Volumen semanal aproximado: pecho 16, espalda 14 (+ peso muerto), cuádriceps 10 en 2 días, isquios/glúteos 9 directas (+ peso muerto). Jorge empieza de cero, así que no hay registros que migrar.
+
+## 14. Calistenia primero (2026-12-11)
+
+Jorge quiere priorizar la calistenia; es principiante pero hace fondos 4×7–10 y dominadas 4×4–6 sin asistencia.
+
+- **A:** fondos 4 series como principal (M1 7–10, M2 6–8, M3 5–7); banca baja a 3 series; flexiones 3×10–15 reemplazan al press inclinado.
+- **B:** dominadas 4 series como principal (M1/M2 4–6, M3 3–5), antes del peso muerto; remo invertido 3×8–12 reemplaza al remo Pendlay.
+- **C:** piernas sin cambios; elevación de rodillas colgado reemplaza a la rueda abdominal.
+- **D:** abre con bloque de técnica (pino contra la pared y hollow hold, holds cortos), luego superserie dominadas + fondos AMRAP @ RIR 1; sale el jalón al pecho. 8 ejercicios.
+- Progresión: completar el rango con peso corporal → lastre de 2,5 kg; si no llega, terminar las series con banda o máquina.
+- **Registro:** cada serie de un ejercicio `bw` lleva su modo (ver §4). El progreso calcula e1RM con peso corporal ± carga (peso corporal del registro `body` más cercano anterior a la fecha) y muestra repeticiones totales por sesión; las series con banda solo cuentan repeticiones.
+- `classic.html` no entiende `type: 'bw'`: muestra esos registros como `0kg×reps`. La versión clásica queda solo como respaldo.
+
