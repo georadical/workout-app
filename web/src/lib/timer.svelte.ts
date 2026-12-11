@@ -1,5 +1,8 @@
 // Timer engine (Rest / Intervals), ported from the classic app.
 import { app } from './state.svelte';
+import { allRecords } from './db';
+import { CARDIO_KEY, estimateKcal, latestBwKg, newCardioId } from './cardio';
+import { round1, todayStr } from './logic';
 
 export type Mode = 'rest' | 'int';
 type PhaseKind = 'rest' | 'work' | 'prep';
@@ -30,6 +33,9 @@ class Timer {
   mode = $state<Mode>('rest');
   restSec = $state(60);
   int = $state({ prep: 10, work: 30, rest: 15, rounds: 8, sets: 1, restSet: 60, cooldown: 0 });
+  /** true while the Intervals config is the untouched HIIT preset; finishing it saves a cardio record */
+  hiit = $state(false);
+  private logHiit = false;
 
   running = $state(false);
   paused = $state(false);
@@ -118,7 +124,24 @@ class Timer {
     this.accent = COL.done; this.tag = tag; this.time = '00:00'; this.pulse = false; this.frac = 0;
     this.next = '';
   }
-  private finish() { this.stopVisual('Done!'); }
+  private finish() {
+    if (this.logHiit) { this.logHiit = false; this.stopVisual('Saved!'); this.saveHiit(); }
+    else this.stopVisual('Done!');
+  }
+  /** HIIT preset: 10 × 30 s on / 30 s off, as in session D. */
+  setHiit() { Object.assign(this.int, { prep: 10, work: 30, rest: 30, rounds: 10, sets: 1, restSet: 60, cooldown: 0 }); this.hiit = true; this.idleRefresh(); }
+  private async saveHiit() {
+    const sec = this.queue.filter((p) => p.kind !== 'prep').reduce((a, p) => a + p.sec, 0);
+    const min = Math.max(1, Math.round(sec / 60));
+    const bwKg = latestBwKg(await allRecords());
+    const est = estimateKcal('hiit', { min }, bwKg);
+    const ts = Date.now();
+    await app.save({
+      id: newCardioId(), key: CARDIO_KEY, kind: 'cardio', date: todayStr(), ts, updatedAt: ts,
+      modality: 'hiit', fields: { min }, bwKg: bwKg != null ? round1(bwKg) : null,
+      kcal: est != null ? Math.round(est) : null, kcalEst: est != null ? Math.round(est) : null, kcalSrc: 'est',
+    });
+  }
 
   start() {
     initAudio();
@@ -127,7 +150,7 @@ class Timer {
       this.phaseEnd = performance.now() + this.pauseRemain; this.acquireWake(); this.loop(); return;
     }
     this.buildQueue(); if (!this.queue.length) return;
-    this.running = true; this.paused = false;
+    this.running = true; this.paused = false; this.logHiit = this.mode === 'int' && this.hiit;
     this.acquireWake(); this.startPhase(0);
   }
   pause() {
@@ -136,7 +159,7 @@ class Timer {
     this.pauseRemain = this.phaseEnd - performance.now(); cancelAnimationFrame(this.raf); this.releaseWake(); this.pulse = false;
   }
   toggle() { if (this.running && !this.paused) this.pause(); else this.start(); }
-  reset() { this.running = false; this.paused = false; cancelAnimationFrame(this.raf); this.releaseWake(); this.drawIdle(); }
+  reset() { this.logHiit = false; this.running = false; this.paused = false; cancelAnimationFrame(this.raf); this.releaseWake(); this.drawIdle(); }
   setMode(m: Mode) { if (this.running || this.paused) this.reset(); this.mode = m; this.drawIdle(); }
   show() { this.open = true; this.idleRefresh(); }
 
@@ -145,7 +168,7 @@ class Timer {
     name = name.trim(); if (!name) return false;
     const cfg: Record<string, number> = {}; INT_KEYS.forEach((k) => (cfg[k] = this.int[k])); app.timers[name] = cfg; app.saveTimers(); return true;
   }
-  loadTimer(name: string) { const c = app.timers[name]; if (!c) return; INT_KEYS.forEach((k) => { if (c[k] != null) this.int[k] = c[k]; }); this.idleRefresh(); }
+  loadTimer(name: string) { const c = app.timers[name]; if (!c) return; this.hiit = false; INT_KEYS.forEach((k) => { if (c[k] != null) this.int[k] = c[k]; }); this.idleRefresh(); }
   deleteTimer(name: string) { if (app.timers[name]) { delete app.timers[name]; app.saveTimers(); } }
 }
 

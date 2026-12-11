@@ -187,6 +187,6 @@ Jorge pidió dejar el timer solo con **Rest** e **Intervals**: Circuit se parece
 
 - Fuera los modos EMOM y Circuit, con todo lo suyo: biblioteca de circuitos (`CIRCUITS`, `CIRCUIT_MOVES`, `CIRCUIT_CATS`), circuitos propios (`__circuits__`), "Reiniciar descanso", "Finalizar" y el registro automático `cardio:circuit:…`.
 - Fuera el botón "Rest Ns" de cada tarjeta de ejercicio. El descanso se usa desde el botón Timer (chips 30 s a 3 min). La prescripción sigue mostrando el descanso recomendado en la línea de series.
-- El HIIT de la sesión D (10 × 30 s / 30 s) se hace con Intervals. Ya no se registra solo como cardio; si Jorge quiere guardarlo, va en la pestaña Cardio.
+- **HIIT:** en Intervals hay un preset "HIIT · 30s / 30s × 10" (sesión D). Si se corre sin tocar los valores y termina, guarda solo un registro de Cardio con modalidad `hiit` (minutos de trabajo + descanso, kcal estimadas con MET 8.0). Si se cambia cualquier valor, o se hace Reset antes del final, no guarda nada. La modalidad HIIT también aparece en la pestaña Cardio para anotarla a mano.
 - `classic.html` no se tocó: conserva sus 4 modos como respaldo.
 

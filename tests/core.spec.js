@@ -159,6 +159,32 @@ test('timer opens, rest timer starts and closes without errors', async ({ page }
   expect(errors).toEqual([]);
 });
 
+test('HIIT preset: finishing the intervals saves a HIIT cardio record', async ({ page }) => {
+  await page.clock.install();
+  await openApp(page);
+  await page.locator('#fab').click();
+  await page.locator('[data-mode="int"]').click();
+  await page.locator('#hiitPreset').click();
+  await expect(page.locator('#hiitNote')).toBeVisible();
+  await page.locator('#tStart').click();
+  // Jump phase by phase: prep + 10 work + 9 rest.
+  for (let i = 0; i < 22; i++) await page.clock.fastForward(31_000);
+  await expect(page.locator('#tTag')).toHaveText('Saved!');
+  await expect.poll(async () => (await dbRecords(page)).filter(r => r.modality === 'hiit').length).toBe(1);
+  const rec = (await dbRecords(page)).find(r => r.modality === 'hiit');
+  expect(rec.key).toBe('cardio:log');
+  expect(rec.fields).toEqual({ min: 10 });
+});
+
+test('changing the HIIT preset turns off the automatic save', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#fab').click();
+  await page.locator('[data-mode="int"]').click();
+  await page.locator('#hiitPreset').click();
+  await page.locator('#tabataPreset').click();
+  await expect(page.locator('#hiitNote')).toHaveCount(0);
+});
+
 test('add an extra exercise for today and remove it', async ({ page }) => {
   await openApp(page);
   await page.locator('#addExBtn').click();

@@ -7,6 +7,7 @@
   import { NativeSelect } from '$lib/components/ui/native-select';
   import X from '@lucide/svelte/icons/x';
   import Zap from '@lucide/svelte/icons/zap';
+  import Flame from '@lucide/svelte/icons/flame';
   import { cn } from '$lib/utils';
   import Stepper from './Stepper.svelte';
 
@@ -16,6 +17,7 @@
   let timerSel = $state('');
   let timerName = $state('');
   const idle = () => timer.idleRefresh();
+  const intChanged = () => { timer.hiit = false; idle(); };
   const startLabel = $derived(timer.running && !timer.paused ? 'Pause' : timer.paused ? 'Resume' : 'Start');
   const showCfg = $derived(timer.configVisible);
 </script>
@@ -66,11 +68,15 @@
                 <option value="">Saved timers…</option>
                 {#each Object.keys(app.timers) as n}<option value={n}>{n}</option>{/each}
               </NativeSelect>
-              <Button id="tabataPreset" variant="ghost" class="border border-dashed" onclick={() => { Object.assign(timer.int, { prep: 10, work: 20, rest: 10, rounds: 8, sets: 1, restSet: 60, cooldown: 0 }); idle(); }}><Zap />Tabata · 20s / 10s × 8</Button>
-              <div class="flex gap-2.5"><Stepper label="Prepare" bind:value={timer.int.prep} step={5} min={0} max={120} onchange={idle} /><Stepper label="Work" bind:value={timer.int.work} step={5} min={5} max={600} onchange={idle} /></div>
-              <div class="flex gap-2.5"><Stepper label="Rest" bind:value={timer.int.rest} step={5} min={0} max={600} onchange={idle} /><Stepper label="Rounds" bind:value={timer.int.rounds} min={1} max={99} seconds={false} onchange={idle} /></div>
-              <div class="flex gap-2.5"><Stepper label="Sets" bind:value={timer.int.sets} min={1} max={20} seconds={false} onchange={idle} /><Stepper label="Set rest" bind:value={timer.int.restSet} step={5} min={0} max={600} onchange={idle} /></div>
-              <div class="flex gap-2.5"><Stepper label="Cooldown" bind:value={timer.int.cooldown} step={5} min={0} max={600} onchange={idle} /><div class="flex-1"></div></div>
+              <div class="flex gap-2">
+                <Button id="hiitPreset" variant="ghost" class={cn('flex-1 border border-dashed', timer.hiit && 'border-solid border-phase text-phase')} onclick={() => timer.setHiit()}><Flame />HIIT · 30s / 30s × 10</Button>
+                <Button id="tabataPreset" variant="ghost" class="flex-1 border border-dashed" onclick={() => { Object.assign(timer.int, { prep: 10, work: 20, rest: 10, rounds: 8, sets: 1, restSet: 60, cooldown: 0 }); intChanged(); }}><Zap />Tabata · 20s / 10s × 8</Button>
+              </div>
+              {#if timer.hiit}<div id="hiitNote" class="text-center text-xs text-muted-foreground">Saved to Cardio (HIIT) when it finishes.</div>{/if}
+              <div class="flex gap-2.5"><Stepper label="Prepare" bind:value={timer.int.prep} step={5} min={0} max={120} onchange={intChanged} /><Stepper label="Work" bind:value={timer.int.work} step={5} min={5} max={600} onchange={intChanged} /></div>
+              <div class="flex gap-2.5"><Stepper label="Rest" bind:value={timer.int.rest} step={5} min={0} max={600} onchange={intChanged} /><Stepper label="Rounds" bind:value={timer.int.rounds} min={1} max={99} seconds={false} onchange={intChanged} /></div>
+              <div class="flex gap-2.5"><Stepper label="Sets" bind:value={timer.int.sets} min={1} max={20} seconds={false} onchange={intChanged} /><Stepper label="Set rest" bind:value={timer.int.restSet} step={5} min={0} max={600} onchange={intChanged} /></div>
+              <div class="flex gap-2.5"><Stepper label="Cooldown" bind:value={timer.int.cooldown} step={5} min={0} max={600} onchange={intChanged} /><div class="flex-1"></div></div>
               <div class="flex gap-2">
                 <Input id="timerName" placeholder="Name this timer" autocapitalize="words" bind:value={timerName} />
                 <Button id="saveTimerGo" variant="outline" onclick={() => { if (timer.saveTimer(timerName)) { timerSel = timerName.trim(); timerName = ''; } }}>Save</Button>
