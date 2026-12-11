@@ -1,6 +1,6 @@
 /* Recomp 4·D service worker.
    Bump VERSION on every deploy that changes icons or the manifest. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'recomp4d-' + VERSION;
 const SHELL = ['./', './workout.html', './manifest.webmanifest',
                './icon-192.png', './icon-512.png', './apple-touch-icon.png'];

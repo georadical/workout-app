@@ -26,7 +26,10 @@
   "chinup": "compound",
   "inverted-row": "compound",
   "hanging-leg-raise": "compound",
-  "hanging-knee-raise": "compound"
+  "hanging-knee-raise": "compound",
+  "bulgarian-split-squat": "compound",
+  "rdl": "compound",
+  "hip-thrust": "compound"
  },
  "equivalents": {
   "bench": [
@@ -122,6 +125,18 @@
    "hanging-leg-raise",
    "hanging-knee-raise",
    "plank"
+  ],
+  "rdl": [
+   "good-morning",
+   "deadlift"
+  ],
+  "bulgarian-split-squat": [
+   "lunge",
+   "reverse-lunge",
+   "goblet-squat"
+  ],
+  "hip-thrust": [
+   "rdl"
   ]
  },
  "newExercises": {
@@ -202,13 +217,6 @@
    "muscles": "Rear delts · Mid-back",
    "cue": "Pull the band apart to the chest"
   },
-  "rdl": {
-   "name": "Romanian deadlift",
-   "group": "back_biceps",
-   "type": "compound",
-   "muscles": "Hamstrings · Glutes · Lower back",
-   "cue": "Push hips back, slight knee bend, flat back"
-  },
   "good-morning": {
    "name": "Good morning",
    "group": "back_biceps",
@@ -257,13 +265,6 @@
    "type": "compound",
    "muscles": "Quads · Glutes · Core",
    "cue": "Hold one dumbbell at the chest, sit down"
-  },
-  "bulgarian-split-squat": {
-   "name": "Bulgarian split squat",
-   "group": "legs_glutes",
-   "type": "compound",
-   "muscles": "Quads · Glutes",
-   "cue": "Rear foot on bench, drop the back knee"
   },
   "reverse-lunge": {
    "name": "Reverse lunge",

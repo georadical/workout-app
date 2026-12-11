@@ -13,7 +13,7 @@ Jorge se comunica en español y quiere respuestas directas y concisas. La interf
 | Archivo | Qué es |
 |---|---|
 | `workout.html` | La app completa (1.369 líneas, ~128 KB). HTML + CSS + JS en un archivo. Es la fuente de verdad del comportamiento actual. |
-| `program.json` | Programa original: meta, zonas HR, 23 ejercicios, grupos, sesiones A–D, fases M1–M3 (el vocabulario C1 se eliminó del HTML). Está embebido en el HTML como `const PROGRAM`. |
+| `program.json` | Programa: meta, zonas HR, 26 ejercicios base, grupos, sesiones A–D, fases M1–M3 (el vocabulario C1 se eliminó del HTML). Está embebido en el HTML como `const PROGRAM`. |
 | `specs/equivalences-v2.json` | Catálogo de equivalencias: `baseType`, `equivalents`, `newExercises` (28 fichas). Embebido como `const EQUIV`. |
 | `specs/swap-and-add-exercises.md` | Spec funcional validada por Jorge (reglas RN1–RN12, Gherkin). La parte de swap ya no aplica. |
 | `specs/equivalence-catalog.md` | Razonamiento del catálogo por patrón de movimiento. |
@@ -155,3 +155,15 @@ Jorge eligió Svelte 5 + shadcn-svelte. La interfaz se portó completa del HTML 
 - La versión anterior sigue en `/classic.html` (misma base de datos) como respaldo temporal.
 - Los tests de Playwright son los mismos de la fase 1 (más 3 nuevos: circuito, agregar ejercicio, classic). Los selectores (`#gearBtn`, `.ex`, `.logbtn`, `.setrow .w`…) se mantuvieron a propósito para probar paridad.
 - Tamaño: ~100 KB gzip de JS (antes ~35 KB en el HTML); queda en caché offline por el service worker (`sw.js` v2 ahora cachea los assets con hash al primer uso).
+
+## 13. Ajustes de recomposición al programa (2026-12-11)
+
+Cambios en `web/src/lib/data/program.json` (y copia embebida en `classic.html`), a partir de una revisión del programa:
+
+- **Piernas 2×/semana:** la sesión D (7 ejercicios) añade sentadilla búlgara 3 series y hip thrust 3 series; baja el press inclinado de 4 a 3 series y quita remo con mancuerna y press sentado con mancuernas.
+- **Isquios y glúteos:** en C, el peso muerto rumano (3 series) sustituye a las zancadas; hip thrust en D. Nuevos ejercicios base: `rdl`, `bulgarian-split-squat`, `hip-thrust` (los dos primeros pasan de `equiv.json` al programa).
+- **M3 menos pesada:** press banca, peso muerto, dominadas y sentadilla a 4–6 reps con RIR 1 (antes 2–5 a RIR 0–1).
+- **Más zona 2:** LISS de A y B pasa a 25–30 min (después de entrenar o en día de descanso) y se añade la meta de 8.000–10.000 pasos diarios a los principios.
+- **Deltoide lateral:** elevaciones laterales 3 series en A + 3 en D = 6 por semana.
+
+Volumen semanal aproximado: pecho 16, espalda 14 (+ peso muerto), cuádriceps 10 en 2 días, isquios/glúteos 9 directas (+ peso muerto). Jorge empieza de cero, así que no hay registros que migrar.
