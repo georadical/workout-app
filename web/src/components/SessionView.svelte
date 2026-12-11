@@ -20,8 +20,7 @@
       <p class="mt-0.5 text-[13px] text-muted-foreground">{s.focus}</p>
     </div>
     {#each app.baseWork as it, i (i)}
-      {@const effId = app.effEx(i, it)}
-      <ExerciseCard it={{ ...it, exerciseId: effId }} num={i + 1} index={i} swapped={effId !== it.exerciseId} />
+      <ExerciseCard {it} num={i + 1} index={i} />
     {/each}
     {#each app.todayAdds as a, ai (ai + a.exerciseId)}
       <ExerciseCard it={a} num="＋" index={-1} addIdx={ai} />

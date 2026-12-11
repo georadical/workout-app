@@ -53,7 +53,7 @@
       <Label class="mb-1.5 block">Exercise</Label>
       <NativeSelect id="exSelect" class="mb-3.5" bind:value={exId}>
         {#each baseIds as id}<option value={id}>{name(id)}</option>{/each}
-        {#if extraIds.length}<optgroup label="Swaps & extras">{#each extraIds as id}<option value={id}>{name(id)}</option>{/each}</optgroup>{/if}
+        {#if extraIds.length}<optgroup label="Extras">{#each extraIds as id}<option value={id}>{name(id)}</option>{/each}</optgroup>{/if}
       </NativeSelect>
       <div id="liftStats" class="mb-4 flex flex-wrap gap-2.5">
         <StatBox value={lift.length ? round1(lift[lift.length - 1].e1rm) + lunit : '—'} label="Current e1RM" />

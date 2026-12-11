@@ -1,5 +1,5 @@
-// App state (Svelte 5 runes). Settings live in the same `__*` records as the
-// classic app, so both versions read and write the same data.
+// App state (Svelte 5 runes). Settings live in `__*` records in the same
+// IndexedDB store as the logs, so they sync like any other record.
 import { P, type WorkItem } from './catalog';
 import { allRecords, saveLog, type Rec } from './db';
 import { sync } from './sync.svelte';
@@ -16,7 +16,6 @@ class AppState {
   /** bottom navigation tab */
   tab = $state<'strength' | 'cardio' | 'habits' | 'progress'>('strength');
   cycle = $state(defaultCycle());
-  swaps = $state<Record<string, string>>({});
   adds = $state<Record<string, WorkItem[]>>({});
   units = $state<Record<string, string>>({});
   bwUnit = $state('kg');
@@ -29,10 +28,10 @@ class AppState {
   get baseWork(): WorkItem[] { return P.phases[this.phaseId]?.sessions?.[this.sessionId]?.work || []; }
   get todayAdds(): WorkItem[] { return this.adds[this.dayScope] || []; }
 
-  effEx(i: number, it: WorkItem) { return this.swaps[`${this.dayScope}:${i}`] || it.exerciseId; }
-  effectiveIds(exceptSlot = -1) {
+  /** exercises already in today's session (plan + extras) */
+  effectiveIds() {
     const ids = new Set<string>();
-    this.baseWork.forEach((it, i) => { if (i !== exceptSlot) ids.add(this.effEx(i, it)); });
+    this.baseWork.forEach((it) => ids.add(it.exerciseId));
     this.todayAdds.forEach((a) => ids.add(a.exerciseId));
     return ids;
   }
@@ -47,8 +46,6 @@ class AppState {
     const all = await allRecords();
     const by = (id: string) => all.find((r) => r.id === id);
     const s = by(SETTINGS_ID); if (s?.cycle) this.cycle = s.cycle;
-    const sw = by('__swaps__');
-    if (sw?.map) { const m: Record<string, string> = {}; Object.keys(sw.map).forEach((k) => { if (/^\d{4}-\d{2}-\d{2}:/.test(k)) m[k] = sw.map[k]; }); this.swaps = m; }
     const a = by('__adds__'); if (a?.map) this.adds = a.map;
     const u = by('__units__'); if (u?.map) this.units = u.map;
     const b = by('__bwunit__'); if (b?.u) this.bwUnit = b.u;
