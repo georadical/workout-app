@@ -3,13 +3,11 @@
   import { getLogs, latest, type Rec } from '$lib/db';
   import { exType, fmtBwSet, rxParts } from '$lib/logic';
   import { app } from '$lib/state.svelte';
-  import { timer } from '$lib/timer.svelte';
   import * as Card from '$lib/components/ui/card';
   import { Button } from '$lib/components/ui/button';
   import { Badge } from '$lib/components/ui/badge';
   import Play from '@lucide/svelte/icons/play';
   import X from '@lucide/svelte/icons/x';
-  import TimerIcon from '@lucide/svelte/icons/timer';
   import ClipboardList from '@lucide/svelte/icons/clipboard-list';
   import { cn } from '$lib/utils';
   import EquipIcon from './EquipIcon.svelte';
@@ -54,7 +52,6 @@
   </Card.Header>
   <Card.Footer>
     <Button variant="outline" class="logbtn flex-1 text-xs uppercase tracking-[.04em]" onclick={() => (open = !open)}><ClipboardList />Log sets</Button>
-    <Button variant="outline" class="restbtn flex-1 text-xs uppercase tracking-[.04em] text-primary" onclick={() => timer.openRest(it.restSec)}><TimerIcon />Rest {it.restSec}s</Button>
     {#if extra}
       <Button variant="outline" size="icon" class="rmbtn h-11 w-11 text-destructive" onclick={() => app.removeAdd(addIdx!)} aria-label="Remove"><X /></Button>
     {/if}

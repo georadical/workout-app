@@ -24,7 +24,7 @@ const F: Record<FieldKey, FieldDef> = {
   kcalDevice: { k: 'kcalDevice', label: 'Machine kcal', unit: 'kcal', mode: 'numeric' },
 };
 
-export type ModalityId = 'treadmill' | 'bike' | 'burpees';
+export type ModalityId = 'treadmill' | 'bike' | 'burpees' | 'hiit';
 export type Modality = { id: ModalityId; name: string; fields: FieldDef[]; note: string };
 
 export const MODALITIES: Modality[] = [
@@ -34,6 +34,8 @@ export const MODALITIES: Modality[] = [
     note: 'ACSM cycling equation when power (W) is given; otherwise MET by effort (Compendium 2024).' },
   { id: 'burpees', name: 'Burpees', fields: [F.min, F.reps, F.peakHr],
     note: 'MET 8.0, vigorous calisthenics (Compendium 2024).' },
+  { id: 'hiit', name: 'HIIT', fields: [F.min, F.peakHr, F.kcalDevice],
+    note: 'MET 8.0, vigorous intervals on bike or rower (Compendium 2024). Saved by itself when the HIIT timer finishes.' },
 ];
 export const modality = (id?: string) => MODALITIES.find((m) => m.id === id);
 
@@ -70,7 +72,7 @@ export function estimateKcal(mod: ModalityId, f: Partial<Record<FieldKey, number
     const e = BIKE_EFFORT.find((x) => x.v === f.intensity) || BIKE_EFFORT[1];
     return kcalFromMET(e.met, kg, min);
   }
-  if (mod === 'burpees') return kcalFromMET(8.0, kg, min);
+  if (mod === 'burpees' || mod === 'hiit') return kcalFromMET(8.0, kg, min);
   return null;
 }
 
