@@ -65,15 +65,15 @@
     if (t === 'weight') rows = Array.from({ length: it.sets }, blank); // classic rebuilds the panel
   }
   const ph = (i: number, k: string, fb: string) => (prev?.sets?.[i]?.[k] ?? fb) + '';
-  const inputCls = 'h-11 flex-1 text-center tabular px-2';
+  const inputCls = 'h-11 min-w-0 flex-1 text-center tabular px-1';
 </script>
 
 {#if t === 'bw'}
   <div class="mode-tog mb-3 flex flex-wrap items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">
-    <span>All sets</span>
-    <ToggleGroup.Root type="single" value={allMode} onValueChange={(v) => setAllModes(v as string)}>
+    <span class="w-full">All sets</span>
+    <ToggleGroup.Root type="single" class="grid w-full grid-cols-4" value={allMode} onValueChange={(v) => setAllModes(v as string)}>
       {#each BW_MODES as bm}
-        <ToggleGroup.Item value={bm.m} data-m={bm.m} class={cn('mt', allMode === bm.m && 'on')} aria-label={bm.label}>{bm.short}</ToggleGroup.Item>
+        <ToggleGroup.Item value={bm.m} data-m={bm.m} class={cn('mt px-1', allMode === bm.m && 'on')} aria-label={bm.label}>{bm.short}</ToggleGroup.Item>
       {/each}
     </ToggleGroup.Root>
   </div>
@@ -97,13 +97,13 @@
       <Input class={cn('r', inputCls)} type="number" inputmode="numeric" placeholder={ph(i, 'r', 'reps')} bind:value={row.r} />
       <span class="unit w-7 shrink-0 text-[11px] uppercase text-dim">rep</span>
     {:else if t === 'bw'}
-      <button type="button" class={cn('mode h-11 w-[62px] shrink-0 rounded-md border text-[11px] font-bold uppercase', row.m === 'bw' ? 'bg-secondary text-muted-foreground' : row.m === 'add' ? 'border-primary/50 text-primary' : 'border-warning/50 text-warning')}
+      <button type="button" class={cn('mode h-11 w-[58px] shrink-0 rounded-md border text-[11px] font-bold uppercase', row.m === 'bw' ? 'bg-secondary text-muted-foreground' : row.m === 'add' ? 'border-primary/50 text-primary' : 'border-warning/50 text-warning')}
         data-m={row.m} onclick={() => cycleMode(row)} aria-label="Set mode: {modeOf(row.m).label}">{modeOf(row.m).short}</button>
       {#if modeHasLoad(row.m)}
         <Input class={cn('w', inputCls)} type="number" inputmode="decimal" placeholder={row.m === 'add' ? '+' + unit : '−' + unit} bind:value={row.w} />
       {/if}
       <Input class={cn('r', inputCls)} type="number" inputmode="numeric" placeholder={ph(i, 'r', 'reps')} bind:value={row.r} />
-      <span class="unit w-7 shrink-0 text-[11px] uppercase text-dim">rep</span>
+      {#if !modeHasLoad(row.m)}<span class="unit w-7 shrink-0 text-[11px] uppercase text-dim">rep</span>{/if}
     {:else if t === 'amrap'}
       <Input class={cn('r', inputCls)} type="number" inputmode="numeric" placeholder={ph(i, 'r', 'reps')} bind:value={row.r} />
       <span class="unit w-7 shrink-0 text-[11px] uppercase text-dim">rep</span>

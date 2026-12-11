@@ -3,8 +3,6 @@
   import { openDB } from '$lib/db';
   import { app } from '$lib/state.svelte';
   import { timer } from '$lib/timer.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import TimerIcon from '@lucide/svelte/icons/timer';
   import TopBar from './components/TopBar.svelte';
   import SessionView from './components/SessionView.svelte';
   import SettingsSheet from './components/SettingsSheet.svelte';
@@ -28,7 +26,7 @@
 <div class="safe-t mx-auto flex min-h-dvh max-w-[560px] flex-col">
   {#if app.ready}
     <TopBar onSettings={() => (settings = true)} />
-    <main class="flex-1 pb-[calc(140px+env(safe-area-inset-bottom,0px))]">
+    <main class="flex-1 pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
       {#if app.tab === 'strength'}<SessionView />
       {:else if app.tab === 'cardio'}<CardioView />
       {:else if app.tab === 'habits'}<AdherenceView />
@@ -38,9 +36,6 @@
   {/if}
 </div>
 
-<Button id="fab" variant="destructive" class="fixed bottom-[calc(76px+env(safe-area-inset-bottom,0px))] right-[18px] z-20 h-12 rounded-full px-5 font-extrabold uppercase tracking-[.06em] shadow-[0_8px_28px_rgba(0,0,0,.5)]" onclick={() => timer.show()}>
-  <TimerIcon />Timer
-</Button>
 
 <SettingsSheet bind:open={settings} />
 <TimerView />
