@@ -9,6 +9,8 @@ const SETTINGS_ID = '__settings__';
 class AppState {
   phaseId = $state(Object.keys(P.phases)[0]);
   sessionId = $state('A');
+  /** bottom navigation tab */
+  tab = $state<'strength' | 'cardio' | 'habits' | 'progress'>('strength');
   cycle = $state(defaultCycle());
   swaps = $state<Record<string, string>>({});
   adds = $state<Record<string, WorkItem[]>>({});
@@ -35,7 +37,6 @@ class AppState {
     const b = `${this.cycle}:${this.phaseId}:${this.sessionId}:${it.exerciseId}`;
     return it.added ? 'add:' + b : b;
   }
-  get cardioKey() { return `cardio:${this.cycle}:${this.phaseId}:${this.sessionId}`; }
   get circuitCardioKey() { return `cardio:circuit:${this.cycle}:${this.phaseId}:${this.sessionId}`; }
   exUnit(id: string) { return this.units[id] || 'kg'; }
 

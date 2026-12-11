@@ -3,17 +3,14 @@
   import { computeCardioDay, computeDayPct, localDS, type CardioDay, type DayPct } from '$lib/logic';
   import { app } from '$lib/state.svelte';
   import * as Tabs from '$lib/components/ui/tabs';
-  import FullScreen from './FullScreen.svelte';
   import StatBox from './StatBox.svelte';
 
-  let { open = $bindable(false) }: { open?: boolean } = $props();
   let view = $state('str');
   let dayPct = $state<DayPct>({});
   let cardio = $state<CardioDay>({});
   let detail = $state('Tap a square for the day’s detail.');
 
   $effect(() => {
-    if (!open) return;
     app.version;
     allRecords().then((all) => { dayPct = computeDayPct(all); cardio = computeCardioDay(all); });
   });
@@ -46,12 +43,13 @@
   });
   function cellColor(ds: string) { return view === 'cardio' ? cardioColor(cardio[ds]) : pctColor(dayPct[ds]?.pct || 0); }
   function showDetail(ds: string) {
-    if (view === 'cardio') { const i = cardio[ds]; detail = i ? `${ds} · ${i.min || 0} min` : `${ds} · no cardio logged`; }
+    if (view === 'cardio') { const i = cardio[ds]; detail = i ? `${ds} · ${i.min || 0} min${i.kcal ? ` · ${i.kcal} kcal` : ''}` : `${ds} · no cardio logged`; }
     else { const i = dayPct[ds]; detail = i ? `${ds} · ${i.detail} · ${Math.round(i.pct * 100)}% of plan` : `${ds} · no training logged`; }
   }
 </script>
 
-<FullScreen bind:open title="Adherence" id="habit">
+<div id="habit" class="px-[18px] pt-1.5">
+  <h1 class="px-0.5 pt-1.5 pb-3 text-[22px] font-extrabold tracking-tight">Habits</h1>
   <Tabs.Root bind:value={view} class="gap-0">
     <Tabs.List class="mb-4">
       <Tabs.Trigger value="str" class="h-tab" data-v="str">Strength</Tabs.Trigger>
@@ -80,4 +78,4 @@
   </div>
   <div id="hDetail" class="tabular mt-3.5 min-h-5 text-[13px] text-muted-foreground">{detail}</div>
   <p class="mt-4 text-[11px] leading-snug text-dim">Read-only. Each square = % of that day’s prescribed exercises you logged (auto-derived from your saved sets). Empty saves aren’t counted.</p>
-</FullScreen>
+</div>

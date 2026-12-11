@@ -11,10 +11,10 @@
   import AdherenceView from './components/AdherenceView.svelte';
   import DashboardView from './components/DashboardView.svelte';
   import TimerView from './components/TimerView.svelte';
+  import CardioView from './components/CardioView.svelte';
+  import BottomNav from './components/BottomNav.svelte';
 
   let settings = $state(false);
-  let habit = $state(false);
-  let dash = $state(false);
 
   onMount(async () => {
     try { await openDB(); } catch { /* memory fallback */ }
@@ -27,16 +27,20 @@
 
 <div class="safe-t mx-auto flex min-h-dvh max-w-[560px] flex-col">
   {#if app.ready}
-    <TopBar onDash={() => (dash = true)} onHabit={() => (habit = true)} onSettings={() => (settings = true)} />
-    <SessionView />
+    <TopBar onSettings={() => (settings = true)} />
+    <main class="flex-1 pb-[calc(140px+env(safe-area-inset-bottom,0px))]">
+      {#if app.tab === 'strength'}<SessionView />
+      {:else if app.tab === 'cardio'}<CardioView />
+      {:else if app.tab === 'habits'}<AdherenceView />
+      {:else}<DashboardView />{/if}
+    </main>
+    <BottomNav />
   {/if}
 </div>
 
-<Button id="fab" variant="destructive" class="fixed bottom-[calc(16px+env(safe-area-inset-bottom,0px))] left-1/2 z-20 h-12 -translate-x-1/2 rounded-full px-6 font-extrabold uppercase tracking-[.06em] shadow-[0_8px_28px_rgba(0,0,0,.5)]" onclick={() => timer.show()}>
+<Button id="fab" variant="destructive" class="fixed bottom-[calc(76px+env(safe-area-inset-bottom,0px))] right-[18px] z-20 h-12 rounded-full px-5 font-extrabold uppercase tracking-[.06em] shadow-[0_8px_28px_rgba(0,0,0,.5)]" onclick={() => timer.show()}>
   <TimerIcon />Timer
 </Button>
 
 <SettingsSheet bind:open={settings} />
-<AdherenceView bind:open={habit} />
-<DashboardView bind:open={dash} />
 <TimerView />

@@ -71,13 +71,14 @@ export function computeDayPct(all: Rec[]): DayPct {
   });
   return out;
 }
-export type CardioDay = Record<string, { min: number }>;
+export type CardioDay = Record<string, { min: number; kcal: number }>;
 export function computeCardioDay(all: Rec[]): CardioDay {
   const day: CardioDay = {};
   all.filter((r) => String(r.key).startsWith('cardio:')).forEach((r) => {
     const min = (r.fields || {}).min || 0;
-    const cur = (day[r.date!] = day[r.date!] || { min: 0 });
+    const cur = (day[r.date!] = day[r.date!] || { min: 0, kcal: 0 });
     cur.min += min;
+    cur.kcal += r.kcal || 0;
   });
   return day;
 }

@@ -36,7 +36,7 @@ Tipos de registro, todos en el mismo store:
 |---|---|---|---|
 | Fuerza | `{ciclo}:{fase}:{sesión}:{exId}` | `key:{fecha}` | `type` (`weight`/`amrap`/`time`), `sets[]` (`{w,r}`, `{r}` o `{sec}`), `unit` (kg/lb, solo weight), `date`, `ts` |
 | Ejercicio agregado | `add:` + lo anterior | `key:{fecha}` | igual que fuerza |
-| Cardio manual | `cardio:{ciclo}:{fase}:{sesión}` | `key:{fecha}` | `fields` (`min`, `km`, `vmax`, `avgHr`, `peakHr`, `modality`) |
+| Cardio (pestaña Cardio) | `cardio:log` | `cardio:log:{uuid}` (varios por día) | `modality` (`treadmill`/`bike`/`burpees`, ver `web/src/lib/cardio.ts`), `fields` (según modalidad: `min`, `km`, `speed`, `incline`, `vmax`, `watts`, `intensity`, `reps`, `peakHr`), `bwKg`, `kcal`, `kcalEst`, `kcalSrc` (`est`/`device`), `updatedAt` |
 | Cardio de circuito | `cardio:circuit:{ciclo}:{fase}:{sesión}` | `key:{fecha}` | `fields` (`min`, `modality` = nombre del circuito) |
 | Cuerpo | `body` | `body:{fecha}` | `m` (`bw`, `waist`, `chest`, `hips`, `arm`, `thigh`), `bwUnit` |
 | Ajustes | `__settings__`, `__swaps__`, `__adds__`, `__units__`, `__bwunit__`, `__timers__`, `__circuits__` | igual que key | `map` o valor suelto |
@@ -60,7 +60,8 @@ Formato de respaldo exportado: `{app:'recomp4d', schema:1, exportedAt, cycle, lo
 - **Swap:** eliminado de la interfaz (dic 2026, pedido de Jorge). `__swaps__` y `effEx` se siguen leyendo para no romper registros ya hechos; no se crean swaps nuevos.
 - **Agregar ejercicio:** va al final, híbrido (sugerencias equivalentes + "ver todos los grupos"), prescripción por defecto según fase × compuesto/aislamiento, se puede eliminar, **no cuenta en la adherencia**. Al volver otro día siempre se ven los 6 base.
 - **Adherencia de fuerza:** % del plan ejecutado por día (ejercicios registrados ÷ prescritos), sesión inferida automáticamente de las claves. Solo lectura.
-- **Cardio:** tracker aparte, por minutos. No infla la adherencia de fuerza.
+- **Navegación inferior:** Strength (sesiones), Cardio, Habits (adherencia), Progress (gráficas + peso/medidas). Ajustes en el engranaje.
+- **Cardio:** registro aparte (pestaña propia). Se elige la modalidad primero y el formulario se adapta. Calorías estimadas: cinta = ecuación ACSM caminar/correr (velocidad + inclinación); bici = ACSM con vatios, o MET 4.8/6.8/8.8 según esfuerzo; burpees = MET 8.0. Usa el último peso corporal registrado (o el que se escriba). Si se escribe el kcal de la máquina, ese manda. No infla la adherencia de fuerza.
 - **Circuitos:** Prepare · Work · Rest · Rounds · Round rest. Jorge pidió quitar sets, set rest y cooldown. Botón para reiniciar el descanso, y "Finalizar" que registra solo los minutos hechos.
 - **Respaldo:** export por hoja de compartir de iOS (Web Share API con archivo) con descarga como alternativa. No existe forma de subir directo a Google Drive desde una web.
 

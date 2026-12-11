@@ -3,11 +3,9 @@
   import { app } from '$lib/state.svelte';
   import { timer } from '$lib/timer.svelte';
   import { Button } from '$lib/components/ui/button';
-  import ChartLine from '@lucide/svelte/icons/chart-line';
-  import CalendarCheck from '@lucide/svelte/icons/calendar-check';
   import Settings from '@lucide/svelte/icons/settings';
   import { cn } from '$lib/utils';
-  let { onDash, onHabit, onSettings }: { onDash: () => void; onHabit: () => void; onSettings: () => void } = $props();
+  let { onSettings }: { onSettings: () => void } = $props();
   const ph = $derived(P.phases[app.phaseId]);
 </script>
 
@@ -17,8 +15,6 @@
     <small class="mt-px block text-[11px] font-semibold uppercase tracking-[.06em] text-muted-foreground">{ph.name}{ph.deloadWeek ? ' · deload wk' + ph.deloadWeek : ''}</small>
   </div>
   <div class="flex items-center gap-2">
-    <Button id="dashBtn" variant="outline" size="icon" class="rounded-full bg-card" onclick={onDash} aria-label="Dashboard"><ChartLine /></Button>
-    <Button id="habitBtn" variant="outline" size="icon" class="rounded-full bg-card" onclick={onHabit} aria-label="Adherence"><CalendarCheck /></Button>
     <Button id="gearBtn" variant="outline" size="icon" class="rounded-full bg-card" onclick={onSettings} aria-label="Settings"><Settings /></Button>
     <div id="wakeBadge" class={cn('wake flex items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] uppercase tracking-[.1em]', timer.wakeOn ? 'on border-success/30 text-success' : 'text-dim')}>
       <span class={cn('size-1.5 rounded-full', timer.wakeOn ? 'bg-success shadow-[0_0_8px_var(--success)]' : 'bg-dim')}></span>Screen
@@ -26,6 +22,7 @@
   </div>
 </div>
 
+{#if app.tab === 'strength'}
 <div id="phases" class="flex gap-2 px-[18px] pt-1 pb-2.5">
   {#each Object.values(P.phases) as p (p.code)}
     {@const sel = p.code === app.phaseId}
@@ -49,3 +46,4 @@
     </button>
   {/each}
 </div>
+{/if}
