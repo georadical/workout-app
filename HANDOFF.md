@@ -58,12 +58,12 @@ Formato de respaldo exportado: `{app:'recomp4d', schema:1, exportedAt, cycle, lo
 - Videos de técnica = enlaces `<a target="_blank">` a búsquedas de YouTube. No usar `window.open` (iOS lo bloquea).
 - **Guardar:** nunca se guarda una serie vacía ni una sesión en blanco.
 - **Unidades:** toggle kg/lb por ejercicio, guardado con cada registro. No se convierte entre unidades.
-- **Swap:** eliminado de la interfaz (dic 2026, pedido de Jorge). `__swaps__` y `effEx` se siguen leyendo para no romper registros ya hechos; no se crean swaps nuevos.
+- **Swap:** eliminado (dic 2026, pedido de Jorge). Desde la fase 5 la app ya no lee `__swaps__`.
 - **Agregar ejercicio:** va al final, híbrido (sugerencias equivalentes + "ver todos los grupos"), prescripción por defecto según fase × compuesto/aislamiento, se puede eliminar, **no cuenta en la adherencia**. Al volver otro día siempre se ven los 6 base.
 - **Adherencia de fuerza:** % del plan ejecutado por día (ejercicios registrados ÷ prescritos), sesión inferida automáticamente de las claves. Solo lectura.
 - **Navegación inferior:** Strength (sesiones), Cardio, Habits (adherencia), Progress (gráficas + peso/medidas). Ajustes en el engranaje.
 - **Cardio:** registro aparte (pestaña propia). Se elige la modalidad primero y el formulario se adapta. Calorías estimadas: cinta = ecuación ACSM caminar/correr (velocidad + inclinación); bici = ACSM con vatios, o MET 4.8/6.8/8.8 según esfuerzo; burpees = MET 8.0. Usa el último peso corporal registrado (o el que se escriba). Si se escribe el kcal de la máquina, ese manda. No infla la adherencia de fuerza.
-- **Circuitos:** eliminados de la versión Svelte (ver §15). Solo siguen en `classic.html`.
+- **Circuitos:** eliminados (ver §15).
 - **Respaldo:** export por hoja de compartir de iOS (Web Share API con archivo) con descarga como alternativa. No existe forma de subir directo a Google Drive desde una web.
 
 ## 6. Defectos y huecos conocidos
@@ -153,13 +153,13 @@ Jorge eligió Svelte 5 + shadcn-svelte. La interfaz se portó completa del HTML 
 - Código en `web/`: `src/lib/` (datos y lógica: `db.ts`, `catalog.ts`, `logic.ts`, `state.svelte.ts`, `timer.svelte.ts`, `backup.ts`), `src/lib/components/ui/` (Button, Card, Input, Label, Badge, Tabs, Sheet, ToggleGroup, NativeSelect), `src/components/` (pantallas). Datos del programa en `src/lib/data/` (extraídos del HTML original).
 - `npm run dev` (Vite), `npm run build` → `dist/`, que es lo que sirve `server/server.js`. `npm run check` = svelte-check.
 - Componentes `ui/`: escritos a mano siguiendo los patrones de shadcn-svelte, porque el registro shadcn-svelte.com estaba bloqueado en el entorno. `components.json` ya está, así que `npx shadcn-svelte@latest add <componente>` funciona donde haya red.
-- La versión anterior sigue en `/classic.html` (misma base de datos) como respaldo temporal.
+- La versión anterior (`/classic.html`) se eliminó en la fase 5 (ver §16).
 - Los tests de Playwright son los mismos de la fase 1 (más 3 nuevos: circuito, agregar ejercicio, classic). Los selectores (`#gearBtn`, `.ex`, `.logbtn`, `.setrow .w`…) se mantuvieron a propósito para probar paridad.
 - Tamaño: ~100 KB gzip de JS (antes ~35 KB en el HTML); queda en caché offline por el service worker (`sw.js` v2 ahora cachea los assets con hash al primer uso).
 
 ## 13. Ajustes de recomposición al programa (2026-12-11)
 
-Cambios en `web/src/lib/data/program.json` (y copia embebida en `classic.html`), a partir de una revisión del programa:
+Cambios en `web/src/lib/data/program.json` , a partir de una revisión del programa:
 
 - **Piernas 2×/semana:** la sesión D (7 ejercicios) añade sentadilla búlgara 3 series y hip thrust 3 series; baja el press inclinado de 4 a 3 series y quita remo con mancuerna y press sentado con mancuernas.
 - **Isquios y glúteos:** en C, el peso muerto rumano (3 series) sustituye a las zancadas; hip thrust en D. Nuevos ejercicios base: `rdl`, `bulgarian-split-squat`, `hip-thrust` (los dos primeros pasan de `equiv.json` al programa).
@@ -179,7 +179,6 @@ Jorge quiere priorizar la calistenia; es principiante pero hace fondos 4×7–10
 - **D:** abre con bloque de técnica (pino contra la pared y hollow hold, holds cortos), luego superserie dominadas + fondos AMRAP @ RIR 1; sale el jalón al pecho. 8 ejercicios.
 - Progresión: completar el rango con peso corporal → lastre de 2,5 kg; si no llega, terminar las series con banda o máquina.
 - **Registro:** cada serie de un ejercicio `bw` lleva su modo (ver §4). El progreso calcula e1RM con peso corporal ± carga (peso corporal del registro `body` más cercano anterior a la fecha) y muestra repeticiones totales por sesión; las series con banda solo cuentan repeticiones.
-- `classic.html` no entiende `type: 'bw'`: muestra esos registros como `0kg×reps`. La versión clásica queda solo como respaldo.
 
 ## 15. Timer simplificado (2026-12-11)
 
@@ -188,7 +187,6 @@ Jorge pidió dejar el timer solo con **Rest** e **Intervals**: Circuit se parece
 - Fuera los modos EMOM y Circuit, con todo lo suyo: biblioteca de circuitos (`CIRCUITS`, `CIRCUIT_MOVES`, `CIRCUIT_CATS`), circuitos propios (`__circuits__`), "Reiniciar descanso", "Finalizar" y el registro automático `cardio:circuit:…`.
 - Fuera el botón "Rest Ns" de cada tarjeta de ejercicio. El descanso se usa desde el botón Timer (chips 30 s a 3 min). La prescripción sigue mostrando el descanso recomendado en la línea de series.
 - **HIIT:** en Intervals hay un preset "HIIT · 30s / 30s × 10" (sesión D). Si se corre sin tocar los valores y termina, guarda solo un registro de Cardio con modalidad `hiit` (minutos de trabajo + descanso, kcal estimadas con MET 8.0). Si se cambia cualquier valor, o se hace Reset antes del final, no guarda nada. La modalidad HIIT también aparece en la pestaña Cardio para anotarla a mano.
-- `classic.html` no se tocó: conserva sus 4 modos como respaldo.
 
 
 ## 13. Sincronización automática (fase 3)
@@ -209,4 +207,10 @@ Jorge confirmó la sync en su iPhone (2026-12-11) y se quitó *Export/Import bac
 
 - Copia de seguridad = servidor (SQLite en el volumen) + backups del volumen en Railway.
 - Emergencia: `/upload.html` (descargar copia del servidor en formato `schema:1`, o subir un respaldo antiguo) y `GET /api/export`.
-- `classic.html` conserva su propio export/import (no se tocó).
+
+## 16. Limpieza (fase 5, 2026-12-11)
+
+- Se eliminó `web/public/classic.html` (la app de un solo archivo, con sus copias embebidas de PROGRAM y EQUIV). La única fuente del programa es `web/src/lib/data/` (`program.json`, `equiv.json`, `catalog-raw.ts`).
+- `/classic.html` responde 301 → `/workout.html` para enlaces viejos.
+- Código muerto quitado: lectura de `__swaps__` (`app.swaps`, `effEx`) y la insignia *swap* de `ExerciseCard`. El selector de Progress ahora dice *Extras*.
+- El modelo de datos no cambió (IndexedDB `recompLog` v1, mismas claves), así que la sync y el servidor siguen igual.

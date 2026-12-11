@@ -213,12 +213,10 @@ test('add an extra exercise for today and remove it', async ({ page }) => {
   await expect(page.locator('#content .ex')).toHaveCount(6);
 });
 
-test('classic version is still available with the same data', async ({ page }) => {
-  await openApp(page);
-  const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
-  await addSet(card, { w: 42, r: 9 });
+test('old /classic.html link redirects to the app', async ({ page }) => {
   await page.goto('/classic.html');
-  await expect(page.locator('#content .ex').nth(1).locator('.ex-last')).toContainText('42kg×9');
+  await expect(page).toHaveURL(/\/workout\.html$/);
+  await expect(page.locator('#content')).toBeVisible();
 });
 
 test('recomp program: legs twice a week and M3 compounds at 4-6 reps', async ({ page }) => {

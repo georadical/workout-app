@@ -13,7 +13,7 @@
   import EquipIcon from './EquipIcon.svelte';
   import SetLogger from './SetLogger.svelte';
 
-  let { it, num, index, swapped = false, addIdx = null }: { it: WorkItem; num: string | number; index: number; swapped?: boolean; addIdx?: number | null } = $props();
+  let { it, num, index, addIdx = null }: { it: WorkItem; num: string | number; index: number; addIdx?: number | null } = $props();
   const extra = $derived(addIdx != null);
   const ex = $derived(P.exercises[it.exerciseId] || { name: it.exerciseId });
   const rx = $derived(rxParts(it));
@@ -49,7 +49,6 @@
     <div class="min-w-0 flex-1">
       <Card.Title class="ex-name flex flex-wrap items-center gap-1.5">
         {ex.name}
-        {#if swapped}<Badge variant="warning">swap</Badge>{/if}
         {#if extra}<Badge variant="success">extra</Badge>{/if}
       </Card.Title>
       <div class="mt-0.5 text-[11px] text-dim">{ex.muscles || ''}</div>

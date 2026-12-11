@@ -110,6 +110,8 @@ function createServer({ dataDir, token, log = console } = {}) {
     try {
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(req, res, 405, 'method not allowed', { 'Content-Type': 'text/plain' });
+      // The old single-file app was removed in phase 5; send old bookmarks to the current app.
+      if (url.pathname === '/classic.html') return send(req, res, 301, '', { Location: '/workout.html' });
       const p = url.pathname === '/' ? '/index.html' : url.pathname;
       const file = path.join(PUBLIC_DIR, path.normalize(p));
       const type = TYPES[path.extname(file)];
