@@ -236,3 +236,15 @@ test('recomp program: legs twice a week and M3 compounds at 4-6 reps', async ({ 
   await expect(page.locator('#content .ex').nth(1).locator('.ex-rx')).toContainText('4–6 @ RIR 1');
   expect(errors).toEqual([]);
 });
+
+test('weight field shows what to log (bar total, one dumbbell, added load)', async ({ page }) => {
+  await openApp(page);
+  const bench = page.locator('#content .ex').nth(1);
+  await bench.locator('.logbtn').click();
+  await expect(bench.locator('.w-hint')).toHaveText('Total, bar included');
+  const dips = page.locator('#content .ex').first();
+  await dips.locator('.logbtn').click();
+  await expect(dips.locator('.w-hint')).toHaveCount(0); // bodyweight: no load field
+  await dips.locator('.mode-tog [data-m="add"]').click();
+  await expect(dips.locator('.w-hint')).toHaveText('Added load only');
+});

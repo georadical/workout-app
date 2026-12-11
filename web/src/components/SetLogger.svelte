@@ -3,7 +3,7 @@
   // selected date (id `${key}:${date}`), so a day's work is built set by set.
   import type { WorkItem } from '$lib/catalog';
   import type { Rec } from '$lib/db';
-  import { BW_MODES, exType, modeHasLoad, type BwMode } from '$lib/logic';
+  import { BW_MODES, exType, modeHasLoad, weightHint, type BwMode } from '$lib/logic';
   import { app } from '$lib/state.svelte';
   import { Input } from '$lib/components/ui/input';
   import { Button } from '$lib/components/ui/button';
@@ -85,6 +85,9 @@
       <span class="unit w-7 shrink-0 text-[11px] uppercase text-dim">rep</span>
     {/if}
   </div>
+  {#if t === 'weight' || (t === 'bw' && modeHasLoad(m))}
+    <p class="w-hint -mt-1 mb-2 text-[11px] text-dim">{weightHint(it.exerciseId, t === 'bw' ? m : undefined)}</p>
+  {/if}
   {#if err}<p class="mb-2 text-xs text-destructive">Fill in the set first.</p>{/if}
   <div class="flex gap-2">
     <Button variant="outline" class="cancel h-12 flex-1 text-xs uppercase" onclick={onclose}>Cancel</Button>
