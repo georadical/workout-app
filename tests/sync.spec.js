@@ -78,6 +78,7 @@ test('a wrong token is reported and nothing breaks', async ({ page }) => {
   await connect(page, 'not-the-token');
   await expect(page.locator('#syncStatus')).toContainText('Wrong token');
   await expect(page.locator('#syncToken')).toBeVisible(); // can fix it right there
+  await expect(page.locator('#exportBtn, #importBtn')).toHaveCount(0); // manual backup removed (phase 4)
   await closeSheet(page);
   await addSet(page.locator('#content .ex').nth(1), { w: 10, r: 1 });
   expect((await dbRecords(page)).filter(r => r.type === 'weight')).toHaveLength(1);
