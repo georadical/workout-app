@@ -1,6 +1,6 @@
 /* Recomp 4·D service worker.
-   Bump VERSION on every deploy so phones pick up the new files. */
-const VERSION = 'v1';
+   Bump VERSION on every deploy that changes icons or the manifest. */
+const VERSION = 'v2';
 const CACHE = 'recomp4d-' + VERSION;
 const SHELL = ['./', './workout.html', './manifest.webmanifest',
                './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
@@ -18,10 +18,12 @@ self.addEventListener('activate', e => {
 });
 
 // Pages: network first (get updates when online), cache when offline.
-// Everything else from this origin: cache first.
+// Built assets (/assets/*, hashed names) and icons: cache first, stored on first use.
+// The API is never cached.
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(res => {
@@ -31,5 +33,10 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
-  e.respondWith(caches.match(req).then(r => r || fetch(req)));
+  e.respondWith(
+    caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    }))
+  );
 });

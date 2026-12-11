@@ -114,3 +114,39 @@ test('timer opens, rest timer starts and closes without errors', async ({ page }
   await page.locator('#tClose').click();
   expect(errors).toEqual([]);
 });
+
+test('circuit: Finalizar logs the minutes as cardio', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#fab').click();
+  await page.locator('[data-mode="circuit"]').click();
+  await page.locator('#circuitSel').selectOption('lib:Full-body HIIT');
+  await page.locator('#tStart').click();
+  await expect(page.locator('#tFinish')).toBeVisible();
+  await page.locator('#tFinish').click();
+  await expect(page.locator('#tTag')).toHaveText('Saved!');
+  const recs = (await dbRecords(page)).filter(r => String(r.key).startsWith('cardio:circuit:'));
+  expect(recs).toHaveLength(1);
+  expect(recs[0].fields).toEqual({ min: 1, modality: 'Full-body HIIT' });
+});
+
+test('add an extra exercise for today and remove it', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#addExBtn').click();
+  await page.locator('#addPanel .swopt').first().click();
+  await expect(page.locator('#content .ex')).toHaveCount(7);
+  await expect(page.locator('#content .ex-add')).toHaveCount(1);
+  await page.locator('#content .ex-add .rmbtn').click();
+  await expect(page.locator('#content .ex')).toHaveCount(6);
+});
+
+test('classic version is still available with the same data', async ({ page }) => {
+  await openApp(page);
+  const card = page.locator('#content .ex').first();
+  await card.locator('.logbtn').click();
+  await card.locator('.setrow .w').first().fill('42');
+  await card.locator('.setrow .r').first().fill('9');
+  await card.locator('.save').click();
+  await expect(card.locator('.save')).toHaveText(/Saved/);
+  await page.goto('/classic.html');
+  await expect(page.locator('#content .ex').first().locator('.ex-last')).toContainText('42kg×9');
+});

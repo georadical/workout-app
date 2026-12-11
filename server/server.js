@@ -14,20 +14,22 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { openStore } = require('./store');
 
-const PUBLIC_DIR = path.resolve(__dirname, '..');
-// Only these files are served: never the server code or the database.
-const PUBLIC = {
-  '/index.html': 'text/html; charset=utf-8',
-  '/upload.html': 'text/html; charset=utf-8',
-  '/workout.html': 'text/html; charset=utf-8',
-  '/sw.js': 'text/javascript; charset=utf-8',
-  '/manifest.webmanifest': 'application/manifest+json',
-  '/icon-192.png': 'image/png',
-  '/icon-512.png': 'image/png',
-  '/apple-touch-icon.png': 'image/png',
+// Built app (npm run build → dist/). Only files inside it are served:
+// never the server code, the database or the rest of the repo.
+const PUBLIC_DIR = process.env.PUBLIC_DIR || path.resolve(__dirname, '..', 'dist');
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
 };
 // HTML, SW and manifest must always be revalidated so updates reach the phone.
-const FRESH = new Set(['/index.html', '/upload.html', '/workout.html', '/sw.js', '/manifest.webmanifest']);
+const FRESH = /\.(html|webmanifest)$|^\/sw\.js$/;
 const MAX_BODY = 20 * 1024 * 1024;
 
 function createServer({ dataDir, token, log = console } = {}) {
@@ -109,11 +111,15 @@ function createServer({ dataDir, token, log = console } = {}) {
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(req, res, 405, 'method not allowed', { 'Content-Type': 'text/plain' });
       const p = url.pathname === '/' ? '/index.html' : url.pathname;
-      const type = PUBLIC[p];
-      if (!type) return send(req, res, 404, 'not found', { 'Content-Type': 'text/plain' });
-      const body = fs.readFileSync(path.join(PUBLIC_DIR, p));
+      const file = path.join(PUBLIC_DIR, path.normalize(p));
+      const type = TYPES[path.extname(file)];
+      if (!type || !file.startsWith(PUBLIC_DIR + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        return send(req, res, 404, 'not found', { 'Content-Type': 'text/plain' });
+      }
+      const body = fs.readFileSync(file);
       const headers = { 'Content-Type': type };
-      if (FRESH.has(p)) headers['Cache-Control'] = 'no-cache';
+      if (FRESH.test(p)) headers['Cache-Control'] = 'no-cache';
+      else if (p.startsWith('/assets/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable';
       return send(req, res, 200, body, headers);
     } catch (e) {
       if (e.status) return send(req, res, e.status, { error: e.message });

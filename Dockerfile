@@ -1,8 +1,17 @@
+# 1) Build the Svelte app
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY vite.config.ts svelte.config.mjs tsconfig.json ./
+COPY web ./web
+RUN npm run build
+
+# 2) Runtime: Node server, no runtime dependencies (node:http + node:sqlite)
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production NODE_NO_WARNINGS=1
-# No runtime dependencies: the server uses only Node built-ins (http, sqlite).
 COPY server/server.js server/store.js ./server/
-COPY index.html upload.html workout.html sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png ./
+COPY --from=build /app/dist ./dist
 # Railway: attach a volume mounted at /data (the server picks it up automatically).
 CMD ["node", "server/server.js"]
