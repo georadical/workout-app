@@ -1,7 +1,7 @@
 <script lang="ts">
   import { P, type WorkItem } from '$lib/catalog';
   import { getLogs, latest, type Rec } from '$lib/db';
-  import { exType, rxParts } from '$lib/logic';
+  import { exType, fmtBwSet, rxParts } from '$lib/logic';
   import { app } from '$lib/state.svelte';
   import { timer } from '$lib/timer.svelte';
   import * as Card from '$lib/components/ui/card';
@@ -27,6 +27,7 @@
   const lastText = $derived.by(() => {
     if (!last) return '';
     const t = exType(it);
+    if (last.type === 'bw') return (last.sets || []).map((st: any) => fmtBwSet(st, last!.unit || 'kg')).join(' · ');
     return (last.sets || []).map((st: any) => (t === 'weight' ? `${st.w || 0}${last!.unit || 'kg'}×${st.r || 0}` : t === 'amrap' ? `${st.r || 0}` : `${st.sec || 0}s`)).join(' · ');
   });
 </script>

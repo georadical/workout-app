@@ -8,6 +8,7 @@
   "locale": "en-AU",
   "age": 40,
   "principles": [
+   "Calisthenics first: dips and pull-ups open A, B and D; barbell work follows. Log each set as Bodyweight, Band, Machine (assist kg) or Weighted (+kg)",
    "Double progression: add reps to top of range first, then weight",
    "RIR 1-3 on hypertrophy work, RIR 1 on heavy compounds (no grinders)",
    "Protein 1.8-2.2 g/kg body weight",
@@ -79,11 +80,11 @@
    "videoUrl": "https://m.youtube.com/results?search_query=barbell+bench+press+proper+form+technique"
   },
   "dip": {
-   "name": "Weighted parallel-bar dips",
+   "name": "Parallel-bar dips",
    "group": "chest_triceps",
    "muscles": "Lower chest · Triceps",
-   "cue": "Control the eccentric on the way down",
-   "videoUrl": "https://m.youtube.com/results?search_query=weighted+parallel+bar+dips+proper+form"
+   "cue": "Shoulders down, lean slightly forward, control the descent",
+   "videoUrl": "https://m.youtube.com/results?search_query=parallel+bar+dips+proper+form"
   },
   "incline-db": {
    "name": "Incline dumbbell press",
@@ -135,11 +136,11 @@
    "videoUrl": "https://m.youtube.com/results?search_query=conventional+deadlift+proper+form+tutorial"
   },
   "pullup": {
-   "name": "Weighted pull-ups",
+   "name": "Pull-ups",
    "group": "back_biceps",
    "muscles": "Lats · Biceps · Core",
-   "cue": "Start from a dead hang each rep",
-   "videoUrl": "https://m.youtube.com/results?search_query=weighted+pull+ups+proper+form"
+   "cue": "Start from a dead hang, chest to the bar, no kipping",
+   "videoUrl": "https://m.youtube.com/results?search_query=pull+ups+proper+form+beginner"
   },
   "row-barbell": {
    "name": "Pendlay barbell row",
@@ -252,6 +253,13 @@
    "muscles": "Zone 4-5 · 10 × 30s on / 30s off",
    "cue": "Go all-out on the work intervals",
    "videoUrl": "https://m.youtube.com/results?search_query=high+intensity+interval+training+tabata+explained"
+  },
+  "wall-handstand": {
+   "name": "Wall handstand hold",
+   "group": "shoulders",
+   "muscles": "Shoulders · Core · Balance",
+   "cue": "Chest to the wall, arms locked, push the floor away",
+   "videoUrl": "https://m.youtube.com/results?search_query=chest+to+wall+handstand+beginner"
   }
  },
  "exerciseGroups": [
@@ -272,7 +280,8 @@
     "ohp",
     "lat-raise",
     "db-press-seated",
-    "face-pull"
+    "face-pull",
+    "wall-handstand"
    ]
   },
   {
@@ -321,7 +330,7 @@
  "sessions": {
   "A": {
    "title": "Upper Push",
-   "focus": "Chest · Shoulders · Triceps",
+   "focus": "Dips · Chest · Shoulders · Triceps",
    "cardio": {
     "type": "LISS",
     "protocol": "LISS · Zone 2 · 25-30 min",
@@ -334,7 +343,7 @@
   },
   "B": {
    "title": "Pull + Posterior",
-   "focus": "Back · Biceps · Hamstrings",
+   "focus": "Pull-ups · Back · Biceps · Hamstrings",
    "cardio": {
     "type": "LISS",
     "protocol": "LISS · Zone 2 · 25-30 min",
@@ -359,8 +368,8 @@
    }
   },
   "D": {
-   "title": "Mixed + HIIT",
-   "focus": "Upper hypertrophy · Legs · HIIT",
+   "title": "Skills + Mixed + HIIT",
+   "focus": "Handstand · Calisthenics · Legs · HIIT",
    "cardio": {
     "type": "HIIT",
     "protocol": "HIIT · 10 × 30s ON / 30s OFF · Z4-Z5",
@@ -384,8 +393,21 @@
     "A": {
      "work": [
       {
-       "exerciseId": "bench",
+       "exerciseId": "dip",
        "sets": 4,
+       "repRange": [
+        7,
+        10
+       ],
+       "reps": null,
+       "rir": "1-2",
+       "restSec": 150,
+       "notes": "Calisthenics first. All sets at the top of the range at bodyweight → add 2.5 kg (Weighted). Short of the range → finish with Band/Machine.",
+       "restLabel": "2-3 min"
+      },
+      {
+       "exerciseId": "bench",
+       "sets": 3,
        "repRange": [
         6,
         8
@@ -407,26 +429,16 @@
        "notes": null
       },
       {
-       "exerciseId": "dip",
-       "sets": 3,
-       "repRange": [
-        8,
-        10
-       ],
-       "rir": "2-3",
-       "restSec": 120,
-       "notes": "Add weight belt when 3×10 clean"
-      },
-      {
-       "exerciseId": "incline-db",
+       "exerciseId": "pushup",
        "sets": 3,
        "repRange": [
         10,
-        12
+        15
        ],
+       "reps": null,
        "rir": "2-3",
        "restSec": 90,
-       "notes": null
+       "notes": "Too easy at 15 → feet elevated"
       },
       {
        "exerciseId": "lat-raise",
@@ -455,6 +467,19 @@
     "B": {
      "work": [
       {
+       "exerciseId": "pullup",
+       "sets": 4,
+       "repRange": [
+        4,
+        6
+       ],
+       "reps": null,
+       "rir": "1-2",
+       "restSec": 180,
+       "notes": "Calisthenics first. All sets at the top of the range → add reps, then 2.5 kg (Weighted). Short of reps → finish with Band/Machine.",
+       "restLabel": "3 min"
+      },
+      {
        "exerciseId": "deadlift",
        "sets": 4,
        "repRange": [
@@ -466,27 +491,16 @@
        "notes": "Reset between reps"
       },
       {
-       "exerciseId": "pullup",
-       "sets": 4,
-       "repRange": [
-        6,
-        8
-       ],
-       "rir": "2-3",
-       "restSec": 150,
-       "restLabel": "2-3 min",
-       "notes": null
-      },
-      {
-       "exerciseId": "row-barbell",
+       "exerciseId": "inverted-row",
        "sets": 3,
        "repRange": [
         8,
-        10
+        12
        ],
+       "reps": null,
        "rir": "2-3",
-       "restSec": 120,
-       "notes": null
+       "restSec": 90,
+       "notes": "Lower the bar or walk the feet forward to make it harder"
       },
       {
        "exerciseId": "leg-curl",
@@ -579,34 +593,60 @@
        "notes": "Time-based (isometric)"
       },
       {
-       "exerciseId": "ab-wheel",
+       "exerciseId": "hanging-knee-raise",
        "sets": 3,
        "repRange": [
-        8,
-        12
+        10,
+        15
        ],
+       "reps": null,
        "rir": "2-3",
        "restSec": 60,
-       "notes": null
+       "notes": "No swinging; pause with knees high"
       }
      ]
     },
     "D": {
      "work": [
       {
-       "exerciseId": "incline-db",
+       "exerciseId": "wall-handstand",
        "sets": 3,
-       "repRange": [
-        10,
-        12
-       ],
-       "rir": "1-2",
-       "restSec": 90,
-       "notes": null
+       "repRange": null,
+       "reps": "20-30s hold",
+       "rir": null,
+       "restSec": 60,
+       "notes": "Skill block (~10 min with the hollow hold). Never to failure"
       },
       {
-       "exerciseId": "lat-pulldown",
-       "sets": 4,
+       "exerciseId": "hollow-hold",
+       "sets": 3,
+       "repRange": null,
+       "reps": "20-30s hold",
+       "rir": null,
+       "restSec": 45,
+       "notes": "Skill block"
+      },
+      {
+       "exerciseId": "pullup",
+       "sets": 3,
+       "repRange": null,
+       "reps": "AMRAP",
+       "rir": "1",
+       "restSec": 90,
+       "notes": "Superset with dips — 15-30s between, then rest 90s. Stop 1 rep short of failure"
+      },
+      {
+       "exerciseId": "dip",
+       "sets": 3,
+       "repRange": null,
+       "reps": "AMRAP",
+       "rir": "1",
+       "restSec": 90,
+       "notes": "Second half of the superset"
+      },
+      {
+       "exerciseId": "incline-db",
+       "sets": 3,
        "repRange": [
         10,
         12
@@ -647,22 +687,6 @@
        "rir": "2-3",
        "restSec": 60,
        "notes": null
-      },
-      {
-       "exerciseId": "pullup",
-       "sets": 3,
-       "reps": "AMRAP",
-       "rir": "0",
-       "restSec": 90,
-       "notes": "Superset with dips — 15-30s between, then rest 90s"
-      },
-      {
-       "exerciseId": "dip",
-       "sets": 3,
-       "reps": "AMRAP",
-       "rir": "0",
-       "restSec": 90,
-       "notes": "Second half of the superset with pullup"
       }
      ]
     }
@@ -679,8 +703,21 @@
     "A": {
      "work": [
       {
-       "exerciseId": "bench",
+       "exerciseId": "dip",
        "sets": 4,
+       "repRange": [
+        6,
+        8
+       ],
+       "reps": null,
+       "rir": "1-2",
+       "restSec": 150,
+       "notes": "Calisthenics first. All sets at the top of the range at bodyweight → add 2.5 kg (Weighted). Short of the range → finish with Band/Machine.",
+       "restLabel": "2-3 min"
+      },
+      {
+       "exerciseId": "bench",
+       "sets": 3,
        "repRange": [
         4,
         6
@@ -702,27 +739,16 @@
        "notes": null
       },
       {
-       "exerciseId": "dip",
+       "exerciseId": "pushup",
        "sets": 3,
        "repRange": [
-        6,
-        8
+        10,
+        15
        ],
+       "reps": null,
        "rir": "1-2",
-       "restSec": 150,
-       "restLabel": "2-3 min",
-       "notes": null
-      },
-      {
-       "exerciseId": "incline-db",
-       "sets": 3,
-       "repRange": [
-        8,
-        10
-       ],
-       "rir": "1-2",
-       "restSec": 120,
-       "notes": null
+       "restSec": 90,
+       "notes": "Too easy at 15 → feet elevated"
       },
       {
        "exerciseId": "lat-raise",
@@ -751,6 +777,19 @@
     "B": {
      "work": [
       {
+       "exerciseId": "pullup",
+       "sets": 4,
+       "repRange": [
+        4,
+        6
+       ],
+       "reps": null,
+       "rir": "1-2",
+       "restSec": 180,
+       "notes": "Calisthenics first. All sets at the top of the range → add reps, then 2.5 kg (Weighted). Short of reps → finish with Band/Machine.",
+       "restLabel": "3 min"
+      },
+      {
        "exerciseId": "deadlift",
        "sets": 4,
        "repRange": [
@@ -763,27 +802,16 @@
        "notes": null
       },
       {
-       "exerciseId": "pullup",
-       "sets": 4,
-       "repRange": [
-        5,
-        7
-       ],
-       "rir": "1-2",
-       "restSec": 180,
-       "notes": null
-      },
-      {
-       "exerciseId": "row-barbell",
+       "exerciseId": "inverted-row",
        "sets": 3,
        "repRange": [
-        6,
-        8
+        8,
+        12
        ],
+       "reps": null,
        "rir": "1-2",
-       "restSec": 150,
-       "restLabel": "2-3 min",
-       "notes": null
+       "restSec": 90,
+       "notes": "Lower the bar or walk the feet forward to make it harder"
       },
       {
        "exerciseId": "leg-curl",
@@ -877,34 +905,60 @@
        "notes": "Time-based"
       },
       {
-       "exerciseId": "ab-wheel",
+       "exerciseId": "hanging-knee-raise",
        "sets": 3,
        "repRange": [
         10,
-        12
+        15
        ],
+       "reps": null,
        "rir": "1-2",
        "restSec": 60,
-       "notes": null
+       "notes": "No swinging; pause with knees high"
       }
      ]
     },
     "D": {
      "work": [
       {
-       "exerciseId": "incline-db",
+       "exerciseId": "wall-handstand",
        "sets": 3,
-       "repRange": [
-        8,
-        10
-       ],
-       "rir": "1-2",
-       "restSec": 90,
-       "notes": null
+       "repRange": null,
+       "reps": "30-40s hold",
+       "rir": null,
+       "restSec": 60,
+       "notes": "Skill block (~10 min with the hollow hold). Never to failure"
       },
       {
-       "exerciseId": "lat-pulldown",
-       "sets": 4,
+       "exerciseId": "hollow-hold",
+       "sets": 3,
+       "repRange": null,
+       "reps": "30-40s hold",
+       "rir": null,
+       "restSec": 45,
+       "notes": "Skill block"
+      },
+      {
+       "exerciseId": "pullup",
+       "sets": 3,
+       "repRange": null,
+       "reps": "AMRAP",
+       "rir": "1",
+       "restSec": 90,
+       "notes": "Superset with dips — 15-30s between, then rest 90s. Stop 1 rep short of failure"
+      },
+      {
+       "exerciseId": "dip",
+       "sets": 3,
+       "repRange": null,
+       "reps": "AMRAP",
+       "rir": "1",
+       "restSec": 90,
+       "notes": "Second half of the superset"
+      },
+      {
+       "exerciseId": "incline-db",
+       "sets": 3,
        "repRange": [
         8,
         10
@@ -945,22 +999,6 @@
        "rir": "1-2",
        "restSec": 60,
        "notes": null
-      },
-      {
-       "exerciseId": "pullup",
-       "sets": 3,
-       "reps": "AMRAP",
-       "rir": "0",
-       "restSec": 90,
-       "notes": "Superset with dips — 15-30s between, then rest 90s"
-      },
-      {
-       "exerciseId": "dip",
-       "sets": 3,
-       "reps": "AMRAP",
-       "rir": "0",
-       "restSec": 90,
-       "notes": "Second half of the superset with pullup"
       }
      ]
     }
@@ -977,8 +1015,21 @@
     "A": {
      "work": [
       {
-       "exerciseId": "bench",
+       "exerciseId": "dip",
        "sets": 4,
+       "repRange": [
+        5,
+        7
+       ],
+       "reps": null,
+       "rir": "1",
+       "restSec": 150,
+       "notes": "Calisthenics first. All sets at the top of the range at bodyweight → add 2.5 kg (Weighted). Short of the range → finish with Band/Machine.",
+       "restLabel": "2-3 min"
+      },
+      {
+       "exerciseId": "bench",
+       "sets": 3,
        "repRange": [
         4,
         6
@@ -1000,26 +1051,16 @@
        "notes": null
       },
       {
-       "exerciseId": "dip",
+       "exerciseId": "pushup",
        "sets": 3,
        "repRange": [
-        5,
-        7
+        10,
+        15
        ],
+       "reps": null,
        "rir": "1",
-       "restSec": 120,
-       "notes": null
-      },
-      {
-       "exerciseId": "incline-db",
-       "sets": 3,
-       "repRange": [
-        6,
-        8
-       ],
-       "rir": "1-2",
        "restSec": 90,
-       "notes": null
+       "notes": "Too easy at 15 → feet elevated"
       },
       {
        "exerciseId": "lat-raise",
@@ -1048,6 +1089,19 @@
     "B": {
      "work": [
       {
+       "exerciseId": "pullup",
+       "sets": 4,
+       "repRange": [
+        3,
+        5
+       ],
+       "reps": null,
+       "rir": "1",
+       "restSec": 180,
+       "notes": "Calisthenics first. All sets at the top of the range → add reps, then 2.5 kg (Weighted). Short of reps → finish with Band/Machine.",
+       "restLabel": "3 min"
+      },
+      {
        "exerciseId": "deadlift",
        "sets": 4,
        "repRange": [
@@ -1059,27 +1113,16 @@
        "notes": "Leave 1 rep in the tank — no grinders"
       },
       {
-       "exerciseId": "pullup",
-       "sets": 4,
-       "repRange": [
-        4,
-        6
-       ],
-       "rir": "1",
-       "restSec": 180,
-       "notes": null
-      },
-      {
-       "exerciseId": "row-barbell",
+       "exerciseId": "inverted-row",
        "sets": 3,
        "repRange": [
-        5,
-        6
+        8,
+        12
        ],
+       "reps": null,
        "rir": "1",
-       "restSec": 150,
-       "restLabel": "2-3 min",
-       "notes": null
+       "restSec": 90,
+       "notes": "Lower the bar or walk the feet forward to make it harder"
       },
       {
        "exerciseId": "leg-curl",
@@ -1173,34 +1216,60 @@
        "notes": "Time-based"
       },
       {
-       "exerciseId": "ab-wheel",
+       "exerciseId": "hanging-knee-raise",
        "sets": 3,
        "repRange": [
-        12,
-        12
+        10,
+        15
        ],
+       "reps": null,
        "rir": "1-2",
        "restSec": 60,
-       "notes": null
+       "notes": "No swinging; pause with knees high"
       }
      ]
     },
     "D": {
      "work": [
       {
-       "exerciseId": "incline-db",
+       "exerciseId": "wall-handstand",
        "sets": 3,
-       "repRange": [
-        6,
-        8
-       ],
-       "rir": "1",
-       "restSec": 90,
-       "notes": null
+       "repRange": null,
+       "reps": "40-60s hold",
+       "rir": null,
+       "restSec": 60,
+       "notes": "Skill block (~10 min with the hollow hold). Never to failure"
       },
       {
-       "exerciseId": "lat-pulldown",
-       "sets": 4,
+       "exerciseId": "hollow-hold",
+       "sets": 3,
+       "repRange": null,
+       "reps": "40-50s hold",
+       "rir": null,
+       "restSec": 45,
+       "notes": "Skill block"
+      },
+      {
+       "exerciseId": "pullup",
+       "sets": 3,
+       "repRange": null,
+       "reps": "AMRAP",
+       "rir": "1",
+       "restSec": 90,
+       "notes": "Superset with dips — 15-30s between, then rest 90s. Stop 1 rep short of failure"
+      },
+      {
+       "exerciseId": "dip",
+       "sets": 3,
+       "repRange": null,
+       "reps": "AMRAP",
+       "rir": "1",
+       "restSec": 90,
+       "notes": "Second half of the superset"
+      },
+      {
+       "exerciseId": "incline-db",
+       "sets": 3,
        "repRange": [
         6,
         8
@@ -1241,26 +1310,6 @@
        "rir": "1-2",
        "restSec": 60,
        "notes": null
-      },
-      {
-       "exerciseId": "pullup",
-       "sets": 3,
-       "reps": "AMRAP",
-       "rir": "1",
-       "restSec": 90,
-       "notes": "Superset with dips — 15-30s between, then rest 90s",
-       "repRange": [
-        4,
-        6
-       ]
-      },
-      {
-       "exerciseId": "dip",
-       "sets": 3,
-       "reps": "AMRAP",
-       "rir": "0",
-       "restSec": 90,
-       "notes": "Second half of the superset with pullup"
       }
      ]
     }
