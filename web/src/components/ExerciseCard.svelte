@@ -42,9 +42,9 @@
 
 <Card.Root class={cn('ex mb-3 overflow-hidden', extra && 'ex-add border-success/25')} data-i={extra ? undefined : index} data-a={extra ? addIdx : undefined}>
   <Card.Header class="items-start">
-    <div class={cn('relative flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary', extra ? 'text-success' : 'text-primary')}>
-      <EquipIcon id={it.exerciseId} class="size-6.5" />
-      <span class="absolute -top-1.5 -left-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-extrabold text-muted-foreground">{num}</span>
+    <div class="relative shrink-0">
+      <EquipIcon id={it.exerciseId} class="size-12" />
+      <span class="absolute -top-1.5 -left-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border border-background bg-accent px-1 text-[10px] font-extrabold text-foreground">{num}</span>
     </div>
     <div class="min-w-0 flex-1">
       <Card.Title class="ex-name flex flex-wrap items-center gap-1.5">

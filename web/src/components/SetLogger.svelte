@@ -46,7 +46,7 @@
     onclose();
   }
   function setUnit(u: string) { if (u && u !== unit) app.setUnit(it.exerciseId, u); }
-  const inputCls = 'h-11 flex-1 text-center tabular px-2';
+  const inputCls = 'h-11 min-w-0 flex-1 text-center tabular px-1';
   // a day's record keeps the unit it was started with
   // svelte-ignore state_referenced_locally
   const unitLocked = !!cur?.sets?.length;
@@ -56,9 +56,9 @@
 <div class="set-form">
   <div class="mb-2 text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">Set {setNo}<span class="font-medium normal-case tracking-normal text-dim"> · plan {it.sets}</span></div>
   {#if t === 'bw'}
-    <ToggleGroup.Root type="single" value={m} onValueChange={(v) => v && (m = v as BwMode)} class="mode-tog mb-3 w-full">
+    <ToggleGroup.Root type="single" value={m} onValueChange={(v) => v && (m = v as BwMode)} class="mode-tog mb-3 grid w-full grid-cols-4">
       {#each BW_MODES as bm}
-        <ToggleGroup.Item value={bm.m} data-m={bm.m} class={cn('mt flex-1', m === bm.m && 'on')} aria-label={bm.label}>{bm.short}</ToggleGroup.Item>
+        <ToggleGroup.Item value={bm.m} data-m={bm.m} class={cn('mt px-1', m === bm.m && 'on')} aria-label={bm.label}>{bm.short}</ToggleGroup.Item>
       {/each}
     </ToggleGroup.Root>
   {/if}
