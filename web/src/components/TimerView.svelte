@@ -35,9 +35,9 @@
     </div>
 
     <div class="mx-auto flex w-full max-w-[560px] min-h-0 flex-1 flex-col overflow-y-auto">
-      <div class="flex min-h-[40vh] flex-col items-center justify-center px-5 py-2">
+      <div class="flex min-h-[40vh] shrink-0 flex-col items-center justify-center px-5 py-2">
         <div id="tTag" class="mb-1.5 h-5 text-[15px] font-bold uppercase tracking-[.28em] text-phase">{timer.tag}</div>
-        <div class="relative aspect-square w-[min(74vw,300px)]">
+        <div class="relative aspect-square w-[min(74vw,300px)] shrink-0">
           <svg viewBox="0 0 100 100" class="size-full -rotate-90">
             <circle cx="50" cy="50" r="44" fill="none" stroke="var(--secondary)" stroke-width="9" />
             <circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="var(--phase)" stroke-width="9" stroke-linecap="round"
@@ -68,9 +68,9 @@
                 <option value="">Saved timers…</option>
                 {#each Object.keys(app.timers) as n}<option value={n}>{n}</option>{/each}
               </NativeSelect>
-              <div class="flex gap-2">
-                <Button id="hiitPreset" variant="ghost" class={cn('flex-1 border border-dashed', timer.hiit && 'border-solid border-phase text-phase')} onclick={() => timer.setHiit()}><Flame />HIIT · 30s / 30s × 10</Button>
-                <Button id="tabataPreset" variant="ghost" class="flex-1 border border-dashed" onclick={() => { Object.assign(timer.int, { prep: 10, work: 20, rest: 10, rounds: 8, sets: 1, restSet: 60, cooldown: 0 }); intChanged(); }}><Zap />Tabata · 20s / 10s × 8</Button>
+              <div class="flex flex-col gap-2">
+                <Button id="hiitPreset" variant="ghost" class={cn('border border-dashed', timer.hiit && 'border-solid border-phase text-phase')} onclick={() => timer.setHiit()}><Flame />HIIT · 30s / 30s × 10</Button>
+                <Button id="tabataPreset" variant="ghost" class="border border-dashed" onclick={() => { Object.assign(timer.int, { prep: 10, work: 20, rest: 10, rounds: 8, sets: 1, restSet: 60, cooldown: 0 }); intChanged(); }}><Zap />Tabata · 20s / 10s × 8</Button>
               </div>
               {#if timer.hiit}<div id="hiitNote" class="text-center text-xs text-muted-foreground">Saved to Cardio (HIIT) when it finishes.</div>{/if}
               <div class="flex gap-2.5"><Stepper label="Prepare" bind:value={timer.int.prep} step={5} min={0} max={120} onchange={intChanged} /><Stepper label="Work" bind:value={timer.int.work} step={5} min={5} max={600} onchange={intChanged} /></div>
