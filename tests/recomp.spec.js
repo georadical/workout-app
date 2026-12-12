@@ -66,7 +66,9 @@ test('habits: protein per day with a goal, green when met', async ({ page }) => 
   await expect(page.locator('#proteinToday')).toHaveText(/0 \/ 150 g/);
   await page.locator('#proteinIn').fill('120');
   await page.locator('#proteinSave').click();
+  await expect(page.locator('#proteinToday')).toHaveText(/120 \/ 150 g/);
   await expect(page.locator('#proteinToday')).toHaveAttribute('data-met', 'false');
+  await expect(page.locator('#proteinIn')).toHaveValue('');
   await page.locator('#proteinIn').fill('160'); // correction: total for the day, replaces
   await page.locator('#proteinSave').click();
   await expect(page.locator('#proteinToday')).toHaveAttribute('data-met', 'true');

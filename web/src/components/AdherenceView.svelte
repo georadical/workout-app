@@ -38,14 +38,16 @@
   const proteinColor = (g?: number) => (!g ? PRO[0] : g >= goal ? PRO[3] : g >= goal * 0.75 ? PRO[2] : PRO[1]);
   const today = localDS(new Date());
   async function saveProtein() {
-    const g = +String(gIn).trim(); if (!String(gIn).trim() || !(g >= 0)) return false;
+    const v = gIn, g = +String(v).trim(); if (!String(v).trim() || !(g >= 0)) return false;
     await app.save({ id: proteinId(today), key: 'protein', date: today, g: Math.round(g), ts: Date.now() });
-    gIn = ''; return true;
+    if (gIn === v) gIn = ''; // don't wipe a value typed while saving
+    return true;
   }
   async function saveGoal() {
-    const g = +String(goalIn).trim(); if (!(g > 0)) return false;
+    const v = goalIn, g = +String(v).trim(); if (!(g > 0)) return false;
     await app.save({ id: PROTEIN_GOAL_ID, key: PROTEIN_GOAL_ID, goal: Math.round(g), ts: Date.now() });
-    goalIn = ''; return true;
+    if (goalIn === v) goalIn = '';
+    return true;
   }
   const cardioColor = (i?: { min: number }) => { if (!i) return CAR[0]; const m = i.min || 0; return m <= 0 ? 'rgba(255,176,32,.42)' : m < 12 ? CAR[1] : m < 20 ? CAR[2] : m < 30 ? CAR[3] : CAR[4]; };
 
