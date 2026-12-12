@@ -3,6 +3,9 @@
   import { getLogs, latest, type Rec } from '$lib/db';
   import { exType, fmtBwSet, rxParts } from '$lib/logic';
   import { app } from '$lib/state.svelte';
+  import { progressionHint } from '$lib/recomp';
+  import TrendingUp from '@lucide/svelte/icons/trending-up';
+  import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import * as Card from '$lib/components/ui/card';
   import { Button } from '$lib/components/ui/button';
   import { Badge } from '$lib/components/ui/badge';
@@ -27,6 +30,7 @@
   const last = $derived(latest(logs.filter((r) => r.date! < app.date && r.sets?.length)));
 
   const t = $derived(exType(it));
+  const hint = $derived(progressionHint(it, logs, app.date));
   function fmtSet(st: any, unit: string) {
     if (t === 'bw' || st.m) return fmtBwSet(st, unit);
     return t === 'weight' ? `${st.w ?? 0}${unit}×${st.r ?? 0}` : t === 'amrap' ? `${st.r ?? 0}` : `${st.sec ?? 0}s`;
@@ -57,6 +61,12 @@
       <div class="ex-last tabular mt-1.5 text-[11px] text-dim">
         {#if last}last <b class="font-semibold text-success">{last.date}</b>: {lastText}{:else}last: —{/if}
       </div>
+      {#if hint}
+        <div class={cn('prog-hint mt-1.5 flex items-start gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold', hint.kind === 'up' ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning')} data-kind={hint.kind}>
+          {#if hint.kind === 'up'}<TrendingUp class="mt-px size-3.5 shrink-0" />{:else}<TriangleAlert class="mt-px size-3.5 shrink-0" />{/if}
+          <span>{hint.text}</span>
+        </div>
+      {/if}
     </div>
   </Card.Header>
   {#if cur?.sets?.length}

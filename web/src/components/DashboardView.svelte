@@ -1,7 +1,7 @@
 <script lang="ts">
   import { P } from '$lib/catalog';
   import { allRecords, type Rec } from '$lib/db';
-  import { BW_LOAD, MEASURES, convW, liftExerciseOf, round1, strengthByExercise, weightExerciseIds } from '$lib/logic';
+  import { BW_LOAD, MEASURES, convW, liftExerciseOf, round1, strengthByExercise, todayStr, weightExerciseIds } from '$lib/logic';
   import { latestBwKg } from '$lib/cardio';
   import { app } from '$lib/state.svelte';
   import * as Tabs from '$lib/components/ui/tabs';
@@ -12,6 +12,8 @@
   import StatBox from './StatBox.svelte';
   import LineChart from './LineChart.svelte';
   import BodyLogger from './BodyLogger.svelte';
+  import RecompChart from './RecompChart.svelte';
+  import { daysSinceWaist, recompVerdict, weeklyBody } from '$lib/recomp';
 
   let pane = $state('lift');
   let all = $state<Rec[]>([]);
@@ -39,6 +41,10 @@
 
   const bodyRecs = $derived(all.filter((r) => String(r.key) === 'body').sort((a, b) => (a.date! < b.date! ? -1 : 1)));
   const bunit = $derived(metric === 'bw' ? (bodyRecs.length ? bodyRecs[bodyRecs.length - 1].bwUnit || app.bwUnit : app.bwUnit) : MEASURES.find((m) => m.k === metric)!.unit);
+  const wunit = $derived(bodyRecs.length ? bodyRecs[bodyRecs.length - 1].bwUnit || app.bwUnit : app.bwUnit);
+  const weeks = $derived(weeklyBody(all, wunit).slice(-16));
+  const verdict = $derived(recompVerdict(weeks, wunit));
+  const waistAge = $derived(daysSinceWaist(all, todayStr()));
   const bseries = $derived(bodyRecs.filter((r) => (r.m || {})[metric] != null).map((r) => ({ date: r.date!, y: metric === 'bw' ? convW(r.m[metric], r.bwUnit || 'kg', bunit) : r.m[metric] })));
 </script>
 
@@ -77,6 +83,17 @@
     <Tabs.Content value="body" id="paneBody">
       <Button id="bodyLogBtn" size="lg" class="mb-3.5 w-full" onclick={() => (bodyOpen = !bodyOpen)}><Plus />Log body today</Button>
       {#if bodyOpen}<BodyLogger />{/if}
+      <div class="mb-1.5 text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">Recomp · weight vs waist</div>
+      {#if waistAge == null || waistAge >= 7}
+        <div id="waistDue" class="mb-2.5 rounded-md border border-warning/30 px-3 py-2 text-[13px] text-warning">{waistAge == null ? 'Measure your waist once a week (at the navel, morning).' : `Waist last measured ${waistAge} days ago: measure it this week.`}</div>
+      {/if}
+      {#if verdict}
+        <div id="recompVerdict" data-code={verdict.code} class="mb-2.5 rounded-md border px-3 py-2 text-[13px] {verdict.code === 'recomp' || verdict.code === 'cut' ? 'border-success/30 text-success' : verdict.code === 'gain' || verdict.code === 'mixed' ? 'border-warning/30 text-warning' : 'text-muted-foreground'}">
+          {verdict.text}
+          <span class="tabular block text-[11px] text-muted-foreground">{verdict.weeks} wk · weight {fmtDelta(verdict.dBw, wunit)} · waist {fmtDelta(verdict.dWaist, 'cm')}</span>
+        </div>
+      {/if}
+      <RecompChart {weeks} unit={wunit} />
       <Label class="mb-1.5 block">Metric</Label>
       <NativeSelect id="bodySelect" class="mb-3.5" bind:value={metric}>
         {#each MEASURES as m}<option value={m.k}>{m.label}</option>{/each}
