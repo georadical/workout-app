@@ -1,6 +1,6 @@
 <script lang="ts">
   import { allRecords, type Rec } from '$lib/db';
-  import { MEASURES, todayStr } from '$lib/logic';
+  import { MEASURES, convW, todayStr } from '$lib/logic';
   import { app } from '$lib/state.svelte';
   import { Input } from '$lib/components/ui/input';
   import { Label } from '$lib/components/ui/label';
@@ -20,7 +20,12 @@
     const m: Record<string, number> = {};
     Object.entries(vals).forEach(([k, v]) => { const s = String(v ?? '').trim(); if (s !== '' && !isNaN(+s)) m[k] = +s; });
     if (!Object.keys(m).length) return false;
-    const rec: Rec = { id: `body:${todayStr()}`, key: 'body', date: todayStr(), ts: Date.now(), kind: 'body', bwUnit: app.bwUnit, m };
+    // one record per day: merge with what was already logged today (e.g. weight in the morning, waist later)
+    const id = `body:${todayStr()}`;
+    const old = (await allRecords()).find((r) => r.id === id);
+    const prevM = { ...(old?.m || {}) };
+    if (prevM.bw != null && (old!.bwUnit || 'kg') !== app.bwUnit) prevM.bw = +convW(prevM.bw, old!.bwUnit || 'kg', app.bwUnit).toFixed(2);
+    const rec: Rec = { id, key: 'body', date: todayStr(), ts: Date.now(), kind: 'body', bwUnit: app.bwUnit, m: { ...prevM, ...m } };
     await app.save(rec);
     return true;
   }
