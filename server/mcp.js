@@ -7,7 +7,8 @@
 //     asks for SYNC_TOKEN, so only its owner can approve a connection.
 //   - Static header `Authorization: Bearer <SYNC_TOKEN>` (Claude Code, scripts).
 //
-// Tools are READ-ONLY. Records are read from the same SQLite store the app syncs to.
+// Tools read the same SQLite store the app syncs to. The only writes are the food
+// log (log_meal / delete_meal); the phone picks new meals up on its next sync.
 'use strict';
 const crypto = require('node:crypto');
 
@@ -67,6 +68,35 @@ function fmtSets(r) {
 
 const e1rm = (w, r) => w * (1 + (r || 0) / 30); // Epley
 
+/* Meals (same shape as web/src/lib/nutrition.ts). Removed meals are tombstones. */
+const isMeal = (r) => r.key === 'meal' && !r.deleted && !!r.date;
+const sumMacros = (ms) => {
+  const t = { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 };
+  ms.forEach((m) => { t.kcal += +m.kcal || 0; t.protein_g += +m.p || 0; t.carbs_g += +m.c || 0; t.fat_g += +m.f || 0; });
+  return Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Math.round(v)]));
+};
+const mealOut = (m) => ({ id: m.id, name: m.name, kcal: m.kcal, protein_g: m.p, carbs_g: m.c, fat_g: m.f, ...(m.items ? { items: m.items } : {}), loggedAt: new Date(m.ts).toISOString() });
+/** Protein per day, like the app: sum of meals on days with meals, else the manual total. */
+function proteinByDay(all) {
+  const out = {};
+  all.filter((r) => r.key === 'protein' && r.date && r.g != null).forEach((r) => (out[r.date] = +r.g));
+  const fromMeals = {};
+  all.filter(isMeal).forEach((m) => (fromMeals[m.date] = (fromMeals[m.date] || 0) + (+m.p || 0)));
+  for (const d in fromMeals) out[d] = Math.round(fromMeals[d]);
+  return out;
+}
+const num = (v, name, max) => {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > max) throw new Error(`${name} must be a number between 0 and ${max}`);
+  return Math.round(n * 10) / 10;
+};
+const MACRO_PROPS = {
+  kcal: { type: 'number', minimum: 0, description: 'Energy, kcal' },
+  protein_g: { type: 'number', minimum: 0 },
+  carbs_g: { type: 'number', minimum: 0 },
+  fat_g: { type: 'number', minimum: 0 },
+};
+
 function strengthEntry(r) {
   const k = parseKey(r.key);
   const e = { exercise: k.exercise, type: r.type || 'weight', sets: fmtSets(r) };
@@ -92,14 +122,14 @@ const TOOLS = [
       const bw = lastOf('bw'), waist = lastOf('waist');
       const settings = all.find((r) => r.id === '__settings__');
       const goal = all.find((r) => r.id === '__protein__')?.goal ?? null;
-      const today = all.find((r) => r.id === `protein:${todayUTC()}`);
+      const today = proteinByDay(all)[todayUTC()];
       return {
         cycle: settings?.cycle ?? null,
         lastWorkoutDate: lastW,
         workoutDaysLast30: new Set(strength.filter((r) => r.date >= daysAgo(30)).map((r) => r.date)).size,
         latestBodyweight: bw ? { date: bw.date, value: bw.m.bw, unit: bw.bwUnit || 'kg' } : null,
         latestWaist: waist ? { date: waist.date, cm: waist.m.waist } : null,
-        protein: { goalG: goal, todayUTC: todayUTC(), todayG: today?.g ?? null },
+        protein: { goalG: goal, todayUTC: todayUTC(), todayG: today ?? null },
         counts: {
           strengthRecords: strength.length,
           cardioBouts: all.filter(isCardio).length,
@@ -197,7 +227,7 @@ const TOOLS = [
   {
     name: 'get_protein',
     title: 'Daily protein',
-    description: 'Daily protein grams logged, the daily goal and how many logged days met it. Default: last 30 days.',
+    description: 'Daily protein grams, the daily goal and how many logged days met it. On days with meals, protein is the sum of the meals; otherwise the manual daily total. Default: last 30 days.',
     inputSchema: {
       type: 'object',
       properties: { from: { type: 'string', description: 'YYYY-MM-DD' }, to: { type: 'string', description: 'YYYY-MM-DD' } },
@@ -206,7 +236,8 @@ const TOOLS = [
     run(all, args) {
       const rg = range(args, 30);
       const goal = all.find((r) => r.id === '__protein__')?.goal ?? null;
-      const days = all.filter((r) => r.key === 'protein' && r.g != null && rg.in(r.date)).map((r) => ({ date: r.date, g: +r.g })).sort((a, b) => (a.date < b.date ? -1 : 1));
+      const byDay = proteinByDay(all);
+      const days = Object.keys(byDay).filter(rg.in).sort().map((date) => ({ date, g: byDay[date] }));
       return { from: rg.from, to: rg.to, goalG: goal, days, daysLogged: days.length, daysMetGoal: goal ? days.filter((d) => d.g >= goal).length : null };
     },
   },
@@ -236,8 +267,88 @@ const TOOLS = [
       };
     },
   },
+  {
+    name: 'get_nutrition',
+    title: 'Food log',
+    description: 'Meals logged per day with kcal, protein, carbs and fat, and daily totals. Default: last 7 days. Use it to see what is already logged before adding a meal, and to find a meal id to remove.',
+    inputSchema: {
+      type: 'object',
+      properties: { from: { type: 'string', description: 'YYYY-MM-DD' }, to: { type: 'string', description: 'YYYY-MM-DD' } },
+      additionalProperties: false,
+    },
+    run(all, args) {
+      const rg = range(args, 7);
+      const days = {};
+      all.filter((r) => isMeal(r) && rg.in(r.date)).sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0)).forEach((m) => (days[m.date] ||= []).push(m));
+      return {
+        from: rg.from, to: rg.to,
+        proteinGoalG: all.find((r) => r.id === '__protein__')?.goal ?? null,
+        days: Object.keys(days).sort().map((date) => ({ date, totals: sumMacros(days[date]), meals: days[date].map(mealOut) })),
+      };
+    },
+  },
+  {
+    name: 'log_meal',
+    title: 'Log a meal',
+    write: true,
+    description: 'Save one meal (or snack) to the food log with its kcal, protein, carbs and fat. Estimate the values from what the user ate (portion sizes, standard nutrition data) and put the per-food breakdown in items. Pass `date` as the user\'s LOCAL date. The day\'s protein in the app becomes the sum of its meals. Returns the meal id and the new day totals. Each call adds a new meal: to fix one, remove it with delete_meal and log it again.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: 'User\'s local date, YYYY-MM-DD' },
+        name: { type: 'string', description: 'Short label, e.g. "Lunch: chicken rice bowl"' },
+        ...MACRO_PROPS,
+        items: {
+          type: 'array', maxItems: 30, description: 'Optional breakdown per food',
+          items: { type: 'object', properties: { name: { type: 'string' }, amount: { type: 'string', description: 'e.g. "150 g", "2 eggs"' }, ...MACRO_PROPS }, required: ['name'], additionalProperties: false },
+        },
+      },
+      required: ['date', 'name', 'kcal', 'protein_g', 'carbs_g', 'fat_g'],
+      additionalProperties: false,
+    },
+    run(all, args, store) {
+      if (!DATE.test(args.date || '')) throw new Error('date must be YYYY-MM-DD (the user\'s local date)');
+      const name = String(args.name || '').trim().slice(0, 120);
+      if (!name) throw new Error('name is required');
+      const items = Array.isArray(args.items) ? args.items.slice(0, 30).map((it) => ({
+        name: String(it.name || '').slice(0, 80),
+        ...(it.amount ? { amount: String(it.amount).slice(0, 40) } : {}),
+        ...(it.kcal != null ? { kcal: num(it.kcal, 'items.kcal', 5000) } : {}),
+        ...(it.protein_g != null ? { p: num(it.protein_g, 'items.protein_g', 500) } : {}),
+        ...(it.carbs_g != null ? { c: num(it.carbs_g, 'items.carbs_g', 1000) } : {}),
+        ...(it.fat_g != null ? { f: num(it.fat_g, 'items.fat_g', 500) } : {}),
+      })) : undefined;
+      const now = Date.now();
+      const rec = {
+        id: `meal:${crypto.randomUUID()}`, key: 'meal', kind: 'meal', date: args.date, ts: now, updatedAt: now,
+        name, kcal: num(args.kcal, 'kcal', 10000), p: num(args.protein_g, 'protein_g', 500), c: num(args.carbs_g, 'carbs_g', 1000), f: num(args.fat_g, 'fat_g', 500),
+        ...(items ? { items } : {}), src: 'claude',
+      };
+      store.upsertMany([rec]);
+      const day = store.all().filter((r) => isMeal(r) && r.date === args.date);
+      return { saved: mealOut(rec), date: args.date, dayTotals: sumMacros(day), meals: day.length };
+    },
+  },
+  {
+    name: 'delete_meal',
+    title: 'Remove a meal',
+    write: true,
+    destructive: true,
+    description: 'Remove one meal from the food log by its id (from get_nutrition or log_meal). Use only when the user asks to remove or correct a meal.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Meal id, "meal:..."' } }, required: ['id'], additionalProperties: false },
+    run(all, args, store) {
+      const m = all.find((r) => r.id === args.id && r.key === 'meal');
+      if (!m || m.deleted) throw new Error(`no meal with id ${args.id}`);
+      const now = Date.now();
+      store.upsertMany([{ ...m, deleted: true, ts: now, updatedAt: now }]);
+      const day = store.all().filter((r) => isMeal(r) && r.date === m.date);
+      return { removed: { id: m.id, name: m.name, date: m.date }, dayTotals: sumMacros(day) };
+    },
+  },
 ];
-for (const t of TOOLS) t.annotations = { title: t.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+for (const t of TOOLS) {
+  t.annotations = { title: t.title, readOnlyHint: !t.write, destructiveHint: !!t.destructive, idempotentHint: !t.write || !!t.destructive, openWorldHint: false };
+}
 
 /* ------------------------------------------------------------------ http */
 
@@ -275,7 +386,7 @@ function createMcp({ store, token, publicUrl, send, readJson, readForm }) {
 <title>Conectar Recomp 4·D</title>
 <style>body{font:16px system-ui;max-width:420px;margin:12vh auto;padding:0 20px;color:#111}input[type=password]{width:100%;padding:10px;font-size:16px;box-sizing:border-box}button{margin-top:12px;padding:10px 16px;font-size:16px}.err{color:#b00}</style>
 <h1>Conectar Recomp 4·D</h1>
-<p><b>${esc(client?.client_name || 'Una app')}</b> pide acceso de <b>solo lectura</b> a tu registro de entrenamiento.</p>
+<p><b>${esc(client?.client_name || 'Una app')}</b> pide acceso a tu registro de entrenamiento: <b>leerlo</b> y <b>anotar comidas</b> (no puede cambiar series, peso ni cardio).</p>
 ${error ? `<p class="err">${esc(error)}</p>` : ''}
 <form method="post" action="/oauth/authorize">${hidden}
 <label>Tu SYNC_TOKEN<br><input type="password" name="password" autocomplete="current-password" required autofocus></label>
@@ -302,16 +413,16 @@ ${error ? `<p class="err">${esc(error)}</p>` : ''}
           protocolVersion: PROTOCOL_VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOL_VERSIONS[0],
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: 'recomp4d', title: 'Recomp 4·D workout log', version: '1.0.0' },
-          instructions: 'Read-only access to Jorge\'s Recomp 4·D training log (strength sets, bodyweight and waist, daily protein, cardio). Call get_overview first. Weights carry their own unit (kg or lb). Dates are YYYY-MM-DD.',
+          instructions: 'Access to Jorge\'s Recomp 4·D training log (strength sets, bodyweight and waist, daily protein, cardio, food log). Everything is read-only except the food log: log_meal adds a meal (estimate kcal, protein, carbs and fat from what he ate) and delete_meal removes one. Call get_overview first; use the user\'s local date for meals. Weights carry their own unit (kg or lb). Dates are YYYY-MM-DD.',
         });
       case 'ping': return ok({});
       case 'tools/list':
-        return ok({ tools: TOOLS.map(({ run, ...t }) => t) });
+        return ok({ tools: TOOLS.map(({ run, write, destructive, ...t }) => t) });
       case 'tools/call': {
         const tool = TOOLS.find((t) => t.name === params.name);
         if (!tool) return err(-32602, `unknown tool: ${params.name}`);
         try {
-          const out = tool.run(store.all(), params.arguments || {});
+          const out = tool.run(store.all(), params.arguments || {}, store);
           return ok({ content: [{ type: 'text', text: JSON.stringify(out) }], isError: false });
         } catch (e) {
           return ok({ content: [{ type: 'text', text: e.message }], isError: true });

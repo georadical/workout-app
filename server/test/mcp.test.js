@@ -82,7 +82,7 @@ test('full OAuth flow: register, consent with SYNC_TOKEN, PKCE, refresh', async 
   assert.equal(page.status, 200);
   // Rendered as a page, also after other responses that share header constants.
   assert.equal(page.headers.get('content-type'), 'text/html; charset=utf-8');
-  assert.match(await page.text(), /solo lectura/);
+  assert.match(await page.text(), /anotar comidas/);
   // Unregistered redirect_uri never redirects.
   assert.equal((await fetch(s.base + '/oauth/authorize?' + new URLSearchParams({ ...q, redirect_uri: 'https://evil.example/cb' }), { redirect: 'manual' })).status, 400);
 
@@ -125,7 +125,8 @@ test('MCP handshake and read-only tools (static bearer)', async () => {
   assert.equal(n.status, 202);
 
   const { tools } = await call('tools/list');
-  assert.ok(tools.every((t) => t.annotations.readOnlyHint === true));
+  // Only the food log can be written.
+  assert.deepEqual(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort(), ['delete_meal', 'log_meal']);
   const run = async (name, args = {}) => JSON.parse((await call('tools/call', { name, arguments: args })).content[0].text);
 
   const ov = await run('get_overview');
@@ -150,5 +151,41 @@ test('MCP handshake and read-only tools (static bearer)', async () => {
 
   const bad = await call('tools/call', { name: 'nope' });
   assert.equal(bad, undefined); // JSON-RPC error, no result
+  await s.stop();
+});
+
+test('food log: log_meal writes a synced record, protein follows the meals, delete_meal removes', async () => {
+  const s = await start();
+  await seed(s.base);
+  const call = rpcCall(s.base, `Bearer ${TOKEN}`);
+  const run = async (name, args = {}) => {
+    const r = await call('tools/call', { name, arguments: args });
+    if (r.isError) throw new Error(r.content[0].text);
+    return JSON.parse(r.content[0].text);
+  };
+  const a = await run('log_meal', { date: today, name: 'Lunch', kcal: 650, protein_g: 45, carbs_g: 70, fat_g: 18, items: [{ name: 'Chicken', amount: '150 g', kcal: 250, protein_g: 40 }] });
+  assert.match(a.saved.id, /^meal:/);
+  await run('log_meal', { date: today, name: 'Shake', kcal: 200, protein_g: 30, carbs_g: 8, fat_g: 3 });
+  const n = await run('get_nutrition');
+  assert.deepEqual(n.days[0].totals, { kcal: 850, protein_g: 75, carbs_g: 78, fat_g: 21 });
+  // Meals replace the manual 150 g total for that day.
+  assert.equal((await run('get_protein')).days.find((d) => d.date === today).g, 75);
+
+  // The phone gets the meal through the normal sync feed, in the app's shape.
+  const feed = await (await fetch(s.base + '/api/changes?since=0', { headers: { Authorization: `Bearer ${TOKEN}` } })).json();
+  const rec = feed.records.find((r) => r.id === a.saved.id);
+  assert.equal(rec.key, 'meal');
+  assert.equal(rec.p, 45);
+  assert.ok(rec.updatedAt > 0);
+
+  const d = await run('delete_meal', { id: a.saved.id });
+  assert.equal(d.dayTotals.protein_g, 30);
+  assert.equal((await run('get_nutrition')).days[0].meals.length, 1);
+
+  // Bad input is reported as a tool error, nothing saved.
+  const bad = await call('tools/call', { name: 'log_meal', arguments: { date: 'today', name: 'x', kcal: 1, protein_g: 1, carbs_g: 1, fat_g: 1 } });
+  assert.equal(bad.isError, true);
+  const neg = await call('tools/call', { name: 'log_meal', arguments: { date: today, name: 'x', kcal: -5, protein_g: 1, carbs_g: 1, fat_g: 1 } });
+  assert.equal(neg.isError, true);
   await s.stop();
 });

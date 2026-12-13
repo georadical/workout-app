@@ -1,7 +1,10 @@
 # Conectar Claude (Duet, claude.ai, Claude Code) a Recomp 4·D
 
-El servidor expone un conector MCP remoto en `/mcp`. Es **solo lectura**: Claude puede
-ver tus series, peso/cintura, proteína y cardio, pero no puede cambiar nada.
+El servidor expone un conector MCP remoto en `/mcp`. Claude puede ver tus series,
+peso/cintura, proteína, cardio y comidas. Lo único que puede escribir es el **registro
+de comidas**: le dices qué comiste, calcula kcal, proteína, carbohidratos y grasas, y lo
+anota (`log_meal`). Las comidas aparecen en Habits → Nutrition al sincronizar, y la
+proteína del día pasa a ser la suma de esas comidas.
 
 URL del conector: `https://workout-app-production-d778dca0.up.railway.app/mcp`
 
@@ -37,6 +40,9 @@ claude mcp add --transport http recomp https://workout-app-production-d778dca0.u
 | `get_body_metrics` | Peso y cintura, más promedios semanales |
 | `get_protein` | Gramos por día, meta y días cumplidos |
 | `get_cardio` | Sesiones de cardio con minutos, kcal y totales |
+| `get_nutrition` | Comidas por día con kcal, proteína, carbohidratos, grasas y totales |
+| `log_meal` ✍️ | Anota una comida (fecha local, nombre, macros y desglose opcional) |
+| `delete_meal` ✍️ | Quita una comida por id (para corregir) |
 
 Los datos salen de la base del servidor: solo aparece lo que la app ya sincronizó.
 
