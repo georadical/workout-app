@@ -11,6 +11,8 @@
   import StatBox from './StatBox.svelte';
   import { Button } from '$lib/components/ui/button';
   import { cn } from '$lib/utils';
+  import { mealsOn, totals } from '$lib/nutrition';
+  import type { Rec } from '$lib/db';
 
   let view = $state('str');
   let dayPct = $state<DayPct>({});
@@ -20,6 +22,7 @@
   let goal = $state(140);
   let gIn = $state('');
   let goalIn = $state('');
+  let meals = $state<Rec[]>([]);
 
   $effect(() => {
     app.version;
@@ -27,6 +30,7 @@
       dayPct = computeDayPct(all); cardio = computeCardioDay(all); protein = proteinByDay(all);
       const g = all.find((r) => r.id === PROTEIN_GOAL_ID)?.goal;
       goal = g ? +g : suggestGoal(latestBwKg(all));
+      meals = mealsOn(all, today);
     });
   });
   $effect(() => { view; detail = 'Tap a square for the day’s detail.'; });
@@ -48,6 +52,10 @@
     await app.save({ id: PROTEIN_GOAL_ID, key: PROTEIN_GOAL_ID, goal: Math.round(g), ts: Date.now() });
     if (goalIn === v) goalIn = '';
     return true;
+  }
+  async function removeMeal(m: Rec) {
+    const now = Date.now();
+    await app.save({ ...m, deleted: true, ts: now, updatedAt: now });
   }
   const cardioColor = (i?: { min: number }) => { if (!i) return CAR[0]; const m = i.min || 0; return m <= 0 ? 'rgba(255,176,32,.42)' : m < 12 ? CAR[1] : m < 20 ? CAR[2] : m < 30 ? CAR[3] : CAR[4]; };
 
@@ -95,7 +103,7 @@
     <Tabs.List class="mb-4">
       <Tabs.Trigger value="str" class="h-tab" data-v="str">Strength</Tabs.Trigger>
       <Tabs.Trigger value="cardio" class="h-tab" data-v="cardio">Cardio</Tabs.Trigger>
-      <Tabs.Trigger value="protein" class="h-tab" data-v="protein">Protein</Tabs.Trigger>
+      <Tabs.Trigger value="protein" class="h-tab" data-v="protein">Nutrition</Tabs.Trigger>
     </Tabs.List>
   </Tabs.Root>
   {#if view === 'protein'}
@@ -105,12 +113,31 @@
         <span class="text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">Today</span>
         <span id="proteinToday" class={cn('tabular text-sm font-bold', tg != null && tg >= goal ? 'text-success' : 'text-foreground')} data-met={tg != null && tg >= goal}>{tg ?? 0} / {goal} g{tg != null && tg >= goal ? ' ✓' : ''}</span>
       </div>
+      {#if meals.length}
+        {@const t = totals(meals)}
+        <div id="mealTotals" class="tabular mb-2 grid grid-cols-4 gap-1.5 text-center">
+          {#each [['kcal', t.kcal, ''], ['Protein', t.p, 'g'], ['Carbs', t.c, 'g'], ['Fat', t.f, 'g']] as [l, v, u]}
+            <div class="rounded-lg bg-secondary px-1 py-1.5"><div class="text-sm font-bold">{v}{u}</div><div class="text-[10px] uppercase tracking-wide text-muted-foreground">{l}</div></div>
+          {/each}
+        </div>
+        <ul id="mealList" class="mb-1 divide-y divide-border text-[13px]">
+          {#each meals as m (m.id)}
+            <li class="meal flex items-center gap-2 py-1.5">
+              <span class="min-w-0 flex-1 truncate">{m.name || 'Meal'}</span>
+              <span class="tabular shrink-0 text-muted-foreground">{Math.round(m.kcal || 0)} kcal · {Math.round(m.p || 0)}P {Math.round(m.c || 0)}C {Math.round(m.f || 0)}F</span>
+              <button class="meal-del shrink-0 px-1 text-dim" aria-label="Remove {m.name || 'meal'}" onclick={() => removeMeal(m)}>×</button>
+            </li>
+          {/each}
+        </ul>
+        <p class="text-[11px] text-dim">Protein today is the sum of these meals.</p>
+      {:else}
       <div class="mb-2 flex items-center gap-2">
         <Label class="w-[90px] shrink-0">Total today</Label>
         <Input id="proteinIn" class="flex-1 text-center" type="number" inputmode="numeric" placeholder={tg != null ? String(tg) : 'g'} bind:value={gIn} />
         <span class="w-7 shrink-0 text-[11px] uppercase text-dim">g</span>
       </div>
       <SaveButton id="proteinSave" label="Save protein" onsave={saveProtein} />
+      {/if}
       <div class="mt-3 flex items-center gap-2">
         <Label class="w-[90px] shrink-0">Daily goal</Label>
         <Input id="proteinGoalIn" class="flex-1 text-center" type="number" inputmode="numeric" placeholder={String(goal)} bind:value={goalIn} />
@@ -140,7 +167,7 @@
   </div>
   <div id="hDetail" class="tabular mt-3.5 min-h-5 text-[13px] text-muted-foreground">{detail}</div>
   {#if view === 'protein'}
-  <p class="mt-4 text-[11px] leading-snug text-dim">Green = goal met. Default goal is 1.8 g per kg of bodyweight until you set one.</p>
+  <p class="mt-4 text-[11px] leading-snug text-dim">Green = protein goal met. Default goal is 1.8 g per kg of bodyweight until you set one. Meals are logged by Claude (connector tool log_meal); on days with meals, protein is their sum.</p>
   {:else}
   <p class="mt-4 text-[11px] leading-snug text-dim">Read-only. Each square = % of that day’s prescribed exercises you logged (auto-derived from your saved sets). Empty saves aren’t counted.</p>
   {/if}

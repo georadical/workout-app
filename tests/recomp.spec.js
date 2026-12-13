@@ -56,6 +56,29 @@ test('body: weekly weight vs waist chart and recomp verdict', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
+test('nutrition: meals from Claude show with totals, set the day\'s protein, and can be removed', async ({ page }) => {
+  const errors = await openApp(page);
+  const d = await today(page);
+  const now = Date.now();
+  await putRecords(page, [
+    { id: `protein:${d}`, key: 'protein', date: d, g: 20, ts: now },
+    { id: 'meal:a', key: 'meal', kind: 'meal', date: d, ts: now, updatedAt: now, name: 'Lunch', kcal: 650, p: 45, c: 70, f: 18 },
+    { id: 'meal:b', key: 'meal', kind: 'meal', date: d, ts: now + 1, updatedAt: now + 1, name: 'Shake', kcal: 200, p: 30, c: 8, f: 3 },
+  ]);
+  await page.reload();
+  await page.locator('.nav-tab[data-tab="habits"]').click();
+  await page.locator('#habit .h-tab[data-v="protein"]').click();
+  await expect(page.locator('#mealList .meal')).toHaveCount(2);
+  await expect(page.locator('#mealTotals')).toContainText('850');
+  await expect(page.locator('#proteinToday')).toHaveText(/^75 \//); // meals win over the manual 20 g
+  await expect(page.locator('#proteinIn')).toHaveCount(0);
+  await page.locator('#mealList .meal').first().locator('.meal-del').click();
+  await expect(page.locator('#mealList .meal')).toHaveCount(1);
+  await expect(page.locator('#proteinToday')).toHaveText(/^30 \//);
+  expect((await dbRecords(page)).find(r => r.id === 'meal:a')).toMatchObject({ deleted: true });
+  expect(errors).toEqual([]);
+});
+
 test('habits: protein per day with a goal, green when met', async ({ page }) => {
   const errors = await openApp(page);
   await page.locator('.nav-tab[data-tab="habits"]').click();

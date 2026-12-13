@@ -4,6 +4,7 @@
 import type { WorkItem } from './catalog';
 import type { Rec } from './db';
 import { convW, exType, localDS } from './logic';
+import { mealProteinByDay } from './nutrition';
 
 /* ---------- weekly weight + waist ---------- */
 /** Monday (YYYY-MM-DD) of the week that contains `ds`. */
@@ -60,10 +61,11 @@ export const PROTEIN_GOAL_ID = '__protein__';
 export const proteinId = (date: string) => `protein:${date}`;
 /** Suggested daily goal: 1.8 g per kg of bodyweight, rounded to 5 g. */
 export const suggestGoal = (bwKg: number | null) => (bwKg ? Math.round((bwKg * 1.8) / 5) * 5 : 140);
+/** Protein per day: the sum of that day's meals when there are any, else the manual total. */
 export function proteinByDay(all: Rec[]): Record<string, number> {
   const out: Record<string, number> = {};
   all.filter((r) => r.key === 'protein' && r.date && r.g != null).forEach((r) => (out[r.date!] = +r.g));
-  return out;
+  return { ...out, ...mealProteinByDay(all) };
 }
 
 /* ---------- double progression ---------- */
