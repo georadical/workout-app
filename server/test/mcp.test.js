@@ -80,6 +80,8 @@ test('full OAuth flow: register, consent with SYNC_TOKEN, PKCE, refresh', async 
   const q = { response_type: 'code', client_id: reg.client_id, redirect_uri: redirect, state: 'st1', code_challenge: challenge, code_challenge_method: 'S256' };
   const page = await fetch(s.base + '/oauth/authorize?' + new URLSearchParams(q));
   assert.equal(page.status, 200);
+  // Rendered as a page, also after other responses that share header constants.
+  assert.equal(page.headers.get('content-type'), 'text/html; charset=utf-8');
   assert.match(await page.text(), /solo lectura/);
   // Unregistered redirect_uri never redirects.
   assert.equal((await fetch(s.base + '/oauth/authorize?' + new URLSearchParams({ ...q, redirect_uri: 'https://evil.example/cb' }), { redirect: 'manual' })).status, 400);

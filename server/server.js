@@ -46,7 +46,8 @@ function createServer({ dataDir, token, publicUrl, log = console } = {}) {
     return got.length === tokenBuf.length && crypto.timingSafeEqual(got, tokenBuf);
   }
 
-  function send(req, res, status, body, headers = {}) {
+  function send(req, res, status, body, extra = {}) {
+    const headers = { ...extra }; // never mutate the caller's object (shared header constants)
     let buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
     if (!headers['Content-Type']) headers['Content-Type'] = 'application/json; charset=utf-8';
     if (buf.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && !/image/.test(headers['Content-Type'])) {
