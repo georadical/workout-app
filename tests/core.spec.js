@@ -235,6 +235,18 @@ test('recomp program: legs twice a week and M3 compounds at 4-6 reps', async ({ 
   expect(errors).toEqual([]);
 });
 
+test('weight field shows what to log (bar total, one dumbbell, added load)', async ({ page }) => {
+  await openApp(page);
+  const bench = page.locator('#content .ex').nth(1);
+  await bench.locator('.logbtn').click();
+  await expect(bench.locator('.w-hint')).toHaveText('Total, bar included');
+  const dips = page.locator('#content .ex').first();
+  await dips.locator('.logbtn').click();
+  await expect(dips.locator('.w-hint')).toHaveCount(0); // bodyweight: no load field
+  await dips.locator('.mode-tog [data-m="add"]').click();
+  await expect(dips.locator('.w-hint')).toHaveText('Added load only');
+});
+
 test('after saving a set the same card stays on screen; a finished card turns compact and can expand', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await openApp(page);

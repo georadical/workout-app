@@ -1,5 +1,5 @@
 // Pure helpers ported from the classic app.
-import { P, EQUIV, exTypeCI, type WorkItem } from './catalog';
+import { P, EQUIV, equipOf, exTypeCI, type WorkItem } from './catalog';
 import type { Rec } from './db';
 
 export function localDS(x: Date) {
@@ -36,6 +36,19 @@ export function fmtBwSet(st: any, unit: string) {
   if (st.m === 'machine') return `−${st.w || 0}${unit}×${r}`;
   if (st.m === 'band') return `band×${r}`;
   return `BW×${r}`;
+}
+/** What the weight field means for this exercise (consistent logging). */
+export function weightHint(exId: string, m?: string): string {
+  if (m === 'add') return 'Added load only';
+  if (m === 'machine') return 'Assist on the machine';
+  const name = (P.exercises[exId]?.name || exId).toLowerCase();
+  if (/one-arm|single-(arm|leg)|unilateral/.test(name)) return 'Weight per side';
+  const eq = equipOf(exId);
+  if (eq === 'barbell') return 'Total, bar included';
+  if (eq === 'dumbbell') return 'One dumbbell';
+  if (eq === 'kettlebell') return 'One kettlebell';
+  if (eq === 'machine') return 'Stack number';
+  return 'Added load only';
 }
 /** Bodyweight (kg) on a date: latest body record on or before it, else the earliest after it. */
 export function bwKgOn(all: Rec[], date: string): number | null {
