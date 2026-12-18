@@ -213,12 +213,10 @@ test('add an extra exercise for today and remove it', async ({ page }) => {
   await expect(page.locator('#content .ex')).toHaveCount(6);
 });
 
-test('classic version is still available with the same data', async ({ page }) => {
-  await openApp(page);
-  const card = page.locator('#content .ex').nth(1); // bench (dips open session A)
-  await addSet(card, { w: 42, r: 9 });
+test('old /classic.html link redirects to the app', async ({ page }) => {
   await page.goto('/classic.html');
-  await expect(page.locator('#content .ex').nth(1).locator('.ex-last')).toContainText('42kg×9');
+  await expect(page).toHaveURL(/\/workout\.html$/);
+  await expect(page.locator('#content')).toBeVisible();
 });
 
 test('recomp program: legs twice a week and M3 compounds at 4-6 reps', async ({ page }) => {
@@ -247,4 +245,29 @@ test('weight field shows what to log (bar total, one dumbbell, added load)', asy
   await expect(dips.locator('.w-hint')).toHaveCount(0); // bodyweight: no load field
   await dips.locator('.mode-tog [data-m="add"]').click();
   await expect(dips.locator('.w-hint')).toHaveText('Added load only');
+});
+
+test('after saving a set the same card stays on screen; a finished card turns compact and can expand', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await openApp(page);
+  const card = page.locator('#content .ex').nth(1); // bench (weight)
+  await card.locator('.logbtn').scrollIntoViewIfNeeded();
+  await addSet(card, { w: 40, r: 10 });
+  await expect(card).toBeInViewport();
+  await expect(card.locator('.set-count')).toHaveText(/1\/\d/);
+  const plan = Number((await card.locator('.set-count').textContent()).split('/')[1]);
+  for (let i = 1; i < plan; i++) await addSet(card, { w: 40, r: 10 });
+  // done: compact, green, still on screen
+  await expect(card).toHaveAttribute('data-done', 'true');
+  await expect(card.locator('.ex-compact')).toBeVisible();
+  await expect(card.locator('.logbtn')).toHaveCount(0);
+  await expect(card).toBeInViewport();
+  // expand again to add an extra set, then collapse
+  await card.locator('.ex-compact').click();
+  await expect(card.locator('.logged-set')).toHaveCount(plan);
+  await card.locator('.collapse-btn').click();
+  await expect(card.locator('.ex-compact')).toBeVisible();
+  await card.locator('.ex-compact').click();
+  await addSet(card, { w: 40, r: 8 });
+  await expect(card.locator('.ex-compact .tabular').last()).toHaveText(`${plan + 1}/${plan}`);
 });

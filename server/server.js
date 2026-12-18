@@ -4,6 +4,8 @@
 // Env:
 //   PORT        default 8080
 //   SYNC_TOKEN  secret for /api/* (API is disabled with 503 if unset)
+//   PUBLIC_URL  optional, e.g. https://….up.railway.app (OAuth issuer for /mcp;
+//               otherwise taken from the request's Host / X-Forwarded-*)
 //   DATA_DIR    where recomp.db lives; defaults to the Railway volume
 //               (RAILWAY_VOLUME_MOUNT_PATH) or ./data
 'use strict';
@@ -13,6 +15,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { openStore } = require('./store');
+const { createMcp } = require('./mcp');
 
 // Built app (npm run build → dist/). Only files inside it are served:
 // never the server code, the database or the rest of the repo.
@@ -32,7 +35,7 @@ const TYPES = {
 const FRESH = /\.(html|webmanifest)$|^\/sw\.js$/;
 const MAX_BODY = 20 * 1024 * 1024;
 
-function createServer({ dataDir, token, log = console } = {}) {
+function createServer({ dataDir, token, publicUrl, log = console } = {}) {
   const store = openStore(path.join(dataDir, 'recomp.db'));
   const tokenBuf = token ? Buffer.from(token) : null;
 
@@ -43,7 +46,8 @@ function createServer({ dataDir, token, log = console } = {}) {
     return got.length === tokenBuf.length && crypto.timingSafeEqual(got, tokenBuf);
   }
 
-  function send(req, res, status, body, headers = {}) {
+  function send(req, res, status, body, extra = {}) {
+    const headers = { ...extra }; // never mutate the caller's object (shared header constants)
     let buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
     if (!headers['Content-Type']) headers['Content-Type'] = 'application/json; charset=utf-8';
     if (buf.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && !/image/.test(headers['Content-Type'])) {
@@ -71,6 +75,17 @@ function createServer({ dataDir, token, log = console } = {}) {
       req.on('error', reject);
     });
   }
+
+  async function readForm(req) {
+    const chunks = []; let size = 0;
+    for await (const c of req) { size += c.length; if (size > 64 * 1024) throw Object.assign(new Error('body too large'), { status: 413 }); chunks.push(c); }
+    const text = Buffer.concat(chunks).toString('utf8');
+    if (/json/.test(req.headers['content-type'] || '')) { try { return JSON.parse(text) || {}; } catch { return {}; } }
+    return Object.fromEntries(new URLSearchParams(text));
+  }
+
+  // MCP connector for Claude (/mcp + OAuth). See server/mcp.js.
+  const mcp = createMcp({ store, token, publicUrl, send, readJson, readForm });
 
   async function api(req, res, url) {
     const p = url.pathname;
@@ -109,7 +124,10 @@ function createServer({ dataDir, token, log = console } = {}) {
     const url = new URL(req.url, 'http://localhost');
     try {
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+      if (await mcp.handle(req, res, url)) return;
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(req, res, 405, 'method not allowed', { 'Content-Type': 'text/plain' });
+      // The old single-file app was removed in phase 5; send old bookmarks to the current app.
+      if (url.pathname === '/classic.html') return send(req, res, 301, '', { Location: '/workout.html' });
       const p = url.pathname === '/' ? '/index.html' : url.pathname;
       const file = path.join(PUBLIC_DIR, path.normalize(p));
       const type = TYPES[path.extname(file)];
@@ -142,5 +160,5 @@ if (require.main === module) {
   if (!process.env.SYNC_TOKEN) console.warn('SYNC_TOKEN not set: serving the app only, /api is disabled.');
   fs.mkdirSync(dataDir, { recursive: true });
   const port = +process.env.PORT || 8080;
-  createServer({ dataDir, token: process.env.SYNC_TOKEN }).listen(port, () => console.log(`Recomp 4·D on :${port}, data in ${dataDir}`));
+  createServer({ dataDir, token: process.env.SYNC_TOKEN, publicUrl: process.env.PUBLIC_URL }).listen(port, () => console.log(`Recomp 4·D on :${port}, data in ${dataDir}`));
 }

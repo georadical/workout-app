@@ -3,6 +3,7 @@
   import { openDB } from '$lib/db';
   import { app } from '$lib/state.svelte';
   import { timer } from '$lib/timer.svelte';
+  import { sync } from '$lib/sync.svelte';
   import TopBar from './components/TopBar.svelte';
   import SessionView from './components/SessionView.svelte';
   import SettingsSheet from './components/SettingsSheet.svelte';
@@ -20,6 +21,8 @@
     try { await app.load(); } catch { /* ignore */ }
     app.ready = true;
     timer.drawIdle();
+    sync.onRemoteChanges = async () => { await app.load(false); app.version++; };
+    sync.start();
   });
 </script>
 

@@ -24,6 +24,14 @@ function openStore(file) {
     CREATE INDEX IF NOT EXISTS records_seq ON records(seq);
     CREATE INDEX IF NOT EXISTS records_key ON records(key);
     CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    -- OAuth for the MCP connector (server/mcp.js). Tokens are stored hashed.
+    CREATE TABLE IF NOT EXISTS oauth_clients (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS oauth_tokens (
+      hash       TEXT PRIMARY KEY,
+      kind       TEXT NOT NULL,           -- 'access' | 'refresh'
+      client_id  TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
   `);
   const getStamp = db.prepare('SELECT updated_at FROM records WHERE id = ?');
   const nextSeq = db.prepare(`INSERT INTO meta (k, v) VALUES ('seq', '1')
@@ -65,7 +73,22 @@ function openStore(file) {
     return { records: total, lastUpdate: last ? new Date(last).toISOString() : null, cursor: cursor() };
   }
 
-  return { upsertMany, changesSince, all, cycle, stats, close: () => db.close() };
+  const oauth = {
+    addClient(id, data) { db.prepare('INSERT INTO oauth_clients (id, data, created_at) VALUES (?, ?, ?)').run(id, JSON.stringify(data), Date.now()); },
+    client(id) { const r = db.prepare('SELECT data FROM oauth_clients WHERE id = ?').get(id); return r ? JSON.parse(r.data) : null; },
+    clientCount() { return db.prepare('SELECT COUNT(*) AS n FROM oauth_clients').get().n; },
+    addToken(hash, kind, clientId, expiresAt) {
+      db.prepare('DELETE FROM oauth_tokens WHERE expires_at < ?').run(Date.now());
+      db.prepare('INSERT INTO oauth_tokens (hash, kind, client_id, expires_at) VALUES (?, ?, ?, ?)').run(hash, kind, clientId, expiresAt);
+    },
+    token(hash, kind) {
+      const r = db.prepare('SELECT client_id, expires_at FROM oauth_tokens WHERE hash = ? AND kind = ?').get(hash, kind);
+      return r && r.expires_at > Date.now() ? { clientId: r.client_id } : null;
+    },
+    deleteToken(hash) { db.prepare('DELETE FROM oauth_tokens WHERE hash = ?').run(hash); },
+  };
+
+  return { upsertMany, changesSince, all, cycle, stats, oauth, close: () => db.close() };
 }
 
 module.exports = { openStore };

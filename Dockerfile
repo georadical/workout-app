@@ -11,7 +11,7 @@ RUN npm run build
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production NODE_NO_WARNINGS=1
-COPY server/server.js server/store.js ./server/
+COPY server/server.js server/store.js server/mcp.js ./server/
 COPY --from=build /app/dist ./dist
 # Railway: attach a volume mounted at /data (the server picks it up automatically).
 CMD ["node", "server/server.js"]
