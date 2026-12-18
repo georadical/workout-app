@@ -49,24 +49,29 @@
   const active = $derived(app.lastKey === app.recKey(it));
   const doneText = $derived(cur ? (cur.sets || []).map((st: any) => fmtSet(st, cur!.unit || 'kg')).join(' · ') : '');
 
-  /** Keep the card just logged on screen: closing the form (and the iOS keyboard)
-   *  shrinks the page, which used to leave a different card in front of the user. */
-  function keepInView() {
+  /** Center the card just logged in the visible area (between the sticky session tabs
+   *  and the bottom bar). Closing the form and the iOS keyboard shrinks the page, which
+   *  used to leave half of another card in front of the user. */
+  function centerCard() {
     if (!el) return;
     const r = el.getBoundingClientRect();
     const vh = window.visualViewport?.height || window.innerHeight;
-    const nav = 96; // bottom tab bar + timer button
-    if (r.top >= 0 && r.bottom <= vh - nav) return; // already fully visible
-    el.scrollIntoView({ block: r.height < vh - nav ? 'center' : 'end' });
+    const top = Math.max(0, document.getElementById('tabs')?.getBoundingClientRect().bottom ?? 0);
+    const bottom = Math.min(vh, document.getElementById('bottomNav')?.getBoundingClientRect().top ?? vh);
+    const room = bottom - top;
+    // fits: center it; taller than the room: show its end (latest set + Add work)
+    const want = r.height <= room ? top + (room - r.height) / 2 : bottom - r.height;
+    const dy = r.top - want;
+    if (Math.abs(dy) > 4) window.scrollBy({ top: dy, behavior: 'smooth' });
   }
   async function onsaved() {
     open = false;
     expanded = false;
     app.lastKey = app.recKey(it);
     await tick();
-    keepInView();
+    centerCard();
     // the keyboard closes a moment later on phones; check again once it has
-    setTimeout(keepInView, 350);
+    setTimeout(centerCard, 350);
   }
   function removeSet(i: number) {
     if (!cur) return;
