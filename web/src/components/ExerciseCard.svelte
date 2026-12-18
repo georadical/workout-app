@@ -12,6 +12,10 @@
   import Play from '@lucide/svelte/icons/play';
   import X from '@lucide/svelte/icons/x';
   import Plus from '@lucide/svelte/icons/plus';
+  import Check from '@lucide/svelte/icons/check';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import ChevronUp from '@lucide/svelte/icons/chevron-up';
+  import { tick } from 'svelte';
   import { cn } from '$lib/utils';
   import EquipIcon from './EquipIcon.svelte';
   import SetLogger from './SetLogger.svelte';
@@ -21,6 +25,9 @@
   const ex = $derived(P.exercises[it.exerciseId] || { name: it.exerciseId });
   const rx = $derived(rxParts(it));
   let open = $state(false);
+  /** a finished card is shown compact until the user expands it */
+  let expanded = $state(false);
+  let el = $state<HTMLElement | null>(null);
   let logs = $state<Rec[]>([]);
 
   $effect(() => { app.version; const k = app.recKey(it); getLogs(k).then((l) => (logs = l)); });
@@ -36,6 +43,31 @@
     return t === 'weight' ? `${st.w ?? 0}${unit}×${st.r ?? 0}` : t === 'amrap' ? `${st.r ?? 0}` : `${st.sec ?? 0}s`;
   }
   const lastText = $derived(last ? (last.sets || []).map((st: any) => fmtSet(st, last!.unit || 'kg')).join(' · ') : '');
+  const nSets = $derived(cur?.sets?.length || 0);
+  const done = $derived(nSets > 0 && nSets >= (it.sets || 1));
+  const compact = $derived(done && !expanded && !open);
+  const active = $derived(app.lastKey === app.recKey(it));
+  const doneText = $derived(cur ? (cur.sets || []).map((st: any) => fmtSet(st, cur!.unit || 'kg')).join(' · ') : '');
+
+  /** Keep the card just logged on screen: closing the form (and the iOS keyboard)
+   *  shrinks the page, which used to leave a different card in front of the user. */
+  function keepInView() {
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const nav = 96; // bottom tab bar + timer button
+    if (r.top >= 0 && r.bottom <= vh - nav) return; // already fully visible
+    el.scrollIntoView({ block: r.height < vh - nav ? 'center' : 'end' });
+  }
+  async function onsaved() {
+    open = false;
+    expanded = false;
+    app.lastKey = app.recKey(it);
+    await tick();
+    keepInView();
+    // the keyboard closes a moment later on phones; check again once it has
+    setTimeout(keepInView, 350);
+  }
   function removeSet(i: number) {
     if (!cur) return;
     const sets = [...cur.sets]; sets.splice(i, 1);
@@ -44,7 +76,21 @@
   }
 </script>
 
-<Card.Root class={cn('ex mb-3 overflow-hidden', extra && 'ex-add border-success/25')} data-i={extra ? undefined : index} data-a={extra ? addIdx : undefined}>
+<Card.Root bind:ref={el} class={cn('ex mb-3 scroll-mt-16 overflow-hidden transition-colors', extra && 'ex-add border-success/25', done && 'ex-done border-success/40 bg-success/[.06]', active && !done && 'border-primary/60')} data-i={extra ? undefined : index} data-a={extra ? addIdx : undefined} data-done={done || undefined}>
+  {#if compact}
+  <button type="button" class="ex-compact flex w-full items-center gap-3 px-3.5 py-2.5 text-left" onclick={() => (expanded = true)} aria-expanded="false" aria-label="Show {ex.name}">
+    <div class="relative shrink-0">
+      <EquipIcon id={it.exerciseId} class="size-8 opacity-70" />
+      <span class="absolute -top-1.5 -left-1.5 flex size-4 items-center justify-center rounded-full border border-background bg-success text-background"><Check class="size-2.5" strokeWidth={4} /></span>
+    </div>
+    <div class="min-w-0 flex-1">
+      <div class="ex-name truncate text-sm font-bold text-muted-foreground">{ex.name}</div>
+      <div class="done-sum tabular truncate text-[11px] text-dim">{doneText}</div>
+    </div>
+    <Badge variant="success" class="tabular">{nSets}/{it.sets}</Badge>
+    <ChevronDown class="size-4 shrink-0 text-dim" />
+  </button>
+  {:else}
   <Card.Header class="items-start">
     <div class="relative shrink-0">
       <EquipIcon id={it.exerciseId} class="size-12" />
@@ -54,6 +100,7 @@
       <Card.Title class="ex-name flex flex-wrap items-center gap-1.5">
         {ex.name}
         {#if extra}<Badge variant="success">extra</Badge>{/if}
+        {#if nSets}<Badge variant={done ? 'success' : 'default'} class="set-count tabular">{nSets}/{it.sets}</Badge>{/if}
       </Card.Title>
       <div class="mt-0.5 text-[11px] text-dim">{ex.muscles || ''}</div>
       <div class="ex-rx tabular mt-1.5 text-[13px] font-bold text-primary">{rx.main}<span class="font-medium text-muted-foreground">{rx.rest}</span></div>
@@ -68,6 +115,9 @@
         </div>
       {/if}
     </div>
+    {#if done}
+      <button type="button" class="collapse-btn -mt-1 -mr-1 flex size-8 shrink-0 items-center justify-center rounded text-dim hover:text-foreground" onclick={() => (expanded = false)} aria-label="Collapse"><ChevronUp class="size-4" /></button>
+    {/if}
   </Card.Header>
   {#if cur?.sets?.length}
     <ol class="sets mx-4 mb-3 space-y-1.5">
@@ -81,7 +131,7 @@
     </ol>
   {/if}
   {#if open}
-    <div class="log open border-t px-3.5 py-3"><SetLogger {it} {cur} onclose={() => (open = false)} /></div>
+    <div class="log open border-t px-3.5 py-3"><SetLogger {it} {cur} onclose={() => (open = false)} {onsaved} /></div>
   {/if}
   <Card.Footer class={cn(open && 'hidden')}>
     <Button variant="outline" class="logbtn flex-1 text-xs uppercase tracking-[.04em]" onclick={() => (open = true)}><Plus />Add work</Button>
@@ -92,4 +142,5 @@
       <Button variant="outline" size="icon" class="h-11 w-11" href={ex.videoUrl} target="_blank" rel="noopener" aria-label="Technique video"><Play /></Button>
     {/if}
   </Card.Footer>
+  {/if}
 </Card.Root>

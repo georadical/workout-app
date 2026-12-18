@@ -10,7 +10,7 @@
   import * as ToggleGroup from '$lib/components/ui/toggle-group';
   import { cn } from '$lib/utils';
 
-  let { it, cur, onclose }: { it: WorkItem; cur?: Rec; onclose: () => void } = $props();
+  let { it, cur, onclose, onsaved }: { it: WorkItem; cur?: Rec; onclose: () => void; onsaved?: () => void } = $props();
   // `it` / `cur` are fixed while the form is open (it is recreated on each open).
   // svelte-ignore state_referenced_locally
   const t = exType(it);
@@ -43,7 +43,7 @@
     const rec: Rec = { id: `${key}:${app.date}`, key, date: app.date, ts, updatedAt: ts, type: t, sets: [...(cur?.sets || []), set] };
     if (t === 'weight' || t === 'bw') rec.unit = cur?.unit || unit;
     await app.save(rec);
-    onclose();
+    (onsaved ?? onclose)();
   }
   function setUnit(u: string) { if (u && u !== unit) app.setUnit(it.exerciseId, u); }
   const inputCls = 'h-11 min-w-0 flex-1 text-center tabular px-1';

@@ -20,6 +20,8 @@ class AppState {
   units = $state<Record<string, string>>({});
   bwUnit = $state('kg');
   timers = $state<Record<string, Record<string, number>>>({});
+  /** record key of the card that last got a set (keeps it marked as the active card) */
+  lastKey = $state('');
   /** bumped after every save so views that read IndexedDB refresh */
   version = $state(0);
   ready = $state(false);
