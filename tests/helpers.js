@@ -29,8 +29,16 @@ function today(page) {
   return page.evaluate(() => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); });
 }
 
+/** A card whose planned sets are all logged is compact: open it (no-op otherwise). */
+async function expandCard(card) {
+  const c = card.locator('.ex-compact');
+  if (await c.count()) await c.click();
+  await expect(card.locator('.ex-compact')).toHaveCount(0);
+}
+
 /** "Add work" on a card: fill ONE set and save it. mode = BW mode (bw|band|machine|add). */
 async function addSet(card, { w, r, sec, mode } = {}) {
+  await expandCard(card);
   await card.locator('.logbtn').click();
   const f = card.locator('.set-form');
   if (mode) await f.locator(`.mode-tog [data-m="${mode}"]`).click();
@@ -41,4 +49,4 @@ async function addSet(card, { w, r, sec, mode } = {}) {
   await expect(f).toHaveCount(0);
 }
 
-module.exports = { openApp, dbRecords, today, addSet };
+module.exports = { openApp, dbRecords, today, addSet, expandCard };

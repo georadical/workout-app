@@ -234,3 +234,28 @@ test('recomp program: legs twice a week and M3 compounds at 4-6 reps', async ({ 
   await expect(page.locator('#content .ex').nth(1).locator('.ex-rx')).toContainText('4–6 @ RIR 1');
   expect(errors).toEqual([]);
 });
+
+test('after saving a set the same card stays on screen; a finished card turns compact and can expand', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await openApp(page);
+  const card = page.locator('#content .ex').nth(1); // bench (weight)
+  await card.locator('.logbtn').scrollIntoViewIfNeeded();
+  await addSet(card, { w: 40, r: 10 });
+  await expect(card).toBeInViewport();
+  await expect(card.locator('.set-count')).toHaveText(/1\/\d/);
+  const plan = Number((await card.locator('.set-count').textContent()).split('/')[1]);
+  for (let i = 1; i < plan; i++) await addSet(card, { w: 40, r: 10 });
+  // done: compact, green, still on screen
+  await expect(card).toHaveAttribute('data-done', 'true');
+  await expect(card.locator('.ex-compact')).toBeVisible();
+  await expect(card.locator('.logbtn')).toHaveCount(0);
+  await expect(card).toBeInViewport();
+  // expand again to add an extra set, then collapse
+  await card.locator('.ex-compact').click();
+  await expect(card.locator('.logged-set')).toHaveCount(plan);
+  await card.locator('.collapse-btn').click();
+  await expect(card.locator('.ex-compact')).toBeVisible();
+  await card.locator('.ex-compact').click();
+  await addSet(card, { w: 40, r: 8 });
+  await expect(card.locator('.ex-compact .tabular').last()).toHaveText(`${plan + 1}/${plan}`);
+});

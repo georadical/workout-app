@@ -37,6 +37,7 @@ test('bodyweight sets: mode per set, saved with load and shown in progress', asy
   await addSet(card, { mode: 'band', r: 8 });
   await addSet(card, { mode: 'machine', w: 20, r: 6 });
   await addSet(card, { mode: 'add', w: 5, r: 5 });
+  await card.locator('.ex-compact').click(); // 4/4 sets: the card is compact until expanded
   await expect(card.locator('.logged-set')).toHaveText([/BW×10/, /band×8/, /−20kg×6/, /\+5kg×5/]);
 
   const d = await today(page);

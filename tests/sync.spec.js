@@ -2,7 +2,7 @@
 // Both browser projects share one test server, so each project uses its own
 // weights and the checks look for those sets rather than exact records.
 const { test, expect } = require('@playwright/test');
-const { openApp, dbRecords, addSet } = require('./helpers');
+const { openApp, dbRecords, addSet, expandCard } = require('./helpers');
 
 const TOKEN = 'e2e-token'; // set for the test server in playwright.config.js
 test.describe.configure({ mode: 'serial' });
@@ -39,6 +39,7 @@ test('a set logged on one device shows up on another', async ({ browser }, testI
   expect(hasSet(await byId(b, rec.id), w1)).toBe(true);
   await closeSheet(b);
   await b.reload();  // today now has work in that session, so it opens with the synced set
+  await expandCard(b.locator('#content .ex').nth(1)); // compact if the shared server copy already has every planned set
   await expect(b.locator('#content .ex').nth(1).locator('.logged-set').filter({ hasText: `${w1}kg×3` })).toHaveCount(1);
 
   // the newest edit wins: B adds a set, A picks it up on its next sync
