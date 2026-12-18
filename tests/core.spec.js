@@ -241,7 +241,14 @@ test('after saving a set the same card stays on screen; a finished card turns co
   const card = page.locator('#content .ex').nth(1); // bench (weight)
   await card.locator('.logbtn').scrollIntoViewIfNeeded();
   await addSet(card, { w: 40, r: 10 });
-  await expect(card).toBeInViewport();
+  // the whole card sits centered between the session tabs and the bottom bar
+  const offCenter = () => page.evaluate(() => {
+    const c = document.querySelectorAll('#content .ex')[1].getBoundingClientRect();
+    const top = document.getElementById('tabs').getBoundingClientRect().bottom;
+    const bottom = document.getElementById('bottomNav').getBoundingClientRect().top;
+    return c.top >= top && c.bottom <= bottom ? Math.abs((c.top + c.bottom) / 2 - (top + bottom) / 2) : 999;
+  });
+  await expect.poll(offCenter).toBeLessThan(10);
   await expect(card.locator('.set-count')).toHaveText(/1\/\d/);
   const plan = Number((await card.locator('.set-count').textContent()).split('/')[1]);
   for (let i = 1; i < plan; i++) await addSet(card, { w: 40, r: 10 });
@@ -249,7 +256,7 @@ test('after saving a set the same card stays on screen; a finished card turns co
   await expect(card).toHaveAttribute('data-done', 'true');
   await expect(card.locator('.ex-compact')).toBeVisible();
   await expect(card.locator('.logbtn')).toHaveCount(0);
-  await expect(card).toBeInViewport();
+  await expect.poll(offCenter).toBeLessThan(10);
   // expand again to add an extra set, then collapse
   await card.locator('.ex-compact').click();
   await expect(card.locator('.logged-set')).toHaveCount(plan);
